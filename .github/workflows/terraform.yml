@@ -1,0 +1,56 @@
+# Promoção dev → qa → prod da infraestrutura dos ambientes.
+#
+# Cada job roda num GitHub Environment de mesmo nome. A role AWS de cada um só aceita
+# tokens desse Environment (veja organization/github_oidc.tf), então:
+#   - não existe chave de acesso guardada no GitHub;
+#   - o job de dev não consegue tocar em prod;
+#   - prod exige aprovação (configure "Required reviewers" no Environment prod).
+#
+# O módulo organization NÃO roda aqui: ele mexe na estrutura da conta management e é
+# aplicado manualmente, da sua máquina, depois de revisar o plan.
+#
+# Variáveis por Environment (Settings → Environments → <amb> → Variables):
+#   AWS_TF_ROLE_ARN   output roles_terraform_github do módulo organization
+#   AWS_CONTA_ID      output contas do módulo organization
+#   TFSTATE_BUCKET    output tfstate_bucket do bootstrap
+#   EMAIL_ALERTAS     e-mail dos alertas de orçamento
+
+name: terraform
+
+# Só roda à mão (Actions → terraform → Run workflow). O projeto roda localmente por padrão
+# (ADR 0007); um push na main não tenta aplicar nada na AWS. Para voltar ao deploy
+# automático, acrescente o gatilho:
+#   push:
+#     branches: [main]
+#     paths: ["infra/terraform/envs/**", "infra/terraform/modules/**"]
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    uses: ./.github/workflows/terraform-ambiente.yml
+    with:
+      ambiente: dev
+    secrets: inherit
+
+  qa:
+    needs: dev
+    uses: ./.github/workflows/terraform-ambiente.yml
+    with:
+      ambiente: qa
+    secrets: inherit
+
+  prod:
+    needs: qa
+    uses: ./.github/workflows/terraform-ambiente.yml
+    with:
+      ambiente: prod
+    secrets: inherit

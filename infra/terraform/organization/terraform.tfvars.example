@@ -1,0 +1,10 @@
+# Copie para terraform.tfvars e preencha. Não versione o arquivo preenchido.
+emails_contas = {
+  dev  = "seuemail+pulso-dev@gmail.com"
+  qa   = "seuemail+pulso-qa@gmail.com"
+  prod = "seuemail+pulso-prod@gmail.com"
+}
+email_alertas        = "seuemail@gmail.com"
+orcamento_mensal_usd = 10
+github_repositorio   = "seu-usuario/pulso-economico"
+tfstate_bucket       = "pulso-tfstate-<ID_DA_CONTA_MANAGEMENT>"

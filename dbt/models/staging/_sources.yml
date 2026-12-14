@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: landing
+    description: >
+      Arquivos Parquet brutos gravados pela ingestão (append-only, um arquivo por execução).
+      No DuckDB são lidos direto do disco; no Athena, são tabelas do Glue criadas pelo Terraform.
+    schema: "{{ 'pulso_' ~ target.name ~ '_landing' if target.type == 'athena' else 'landing' }}"
+    tables:
+      - name: bcb_sgs
+        description: Séries do SGS do Banco Central, uma linha por série, data e ingestão.
+        meta:
+          external_location: "{{ env_var('PULSO_LAKE_URI', '../data/lake') }}/landing/bcb_sgs/*.parquet"
+      - name: bcb_focus
+        description: Expectativas anuais do Boletim Focus, uma linha por indicador, coleta e ano.
+        meta:
+          external_location: "{{ env_var('PULSO_LAKE_URI', '../data/lake') }}/landing/bcb_focus/*.parquet"
+      - name: ibge_sidra
+        description: Contas Nacionais Trimestrais do IBGE (SIDRA), uma linha por variável, componente, trimestre e ingestão.
+        meta:
+          external_location: "{{ env_var('PULSO_LAKE_URI', '../data/lake') }}/landing/ibge_sidra/*.parquet"

@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: int_obs_versoes
+    description: >
+      Histórico bitemporal das séries do SGS. Cada linha é uma versão de uma observação,
+      válida de `vigente_desde` até `vigente_ate` (nulo = versão atual).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["serie_id", "data_referencia", "vigente_desde"]
+
+  - name: int_focus_ultima_versao
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["indicador", "data_coleta", "ano_referencia"]
+
+  - name: int_focus_series
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["serie_id", "data_referencia"]
+
+  - name: int_obs_periodo
+    description: Todas as séries na mesma grade (mensal para diárias e semanais).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["serie_id", "periodo"]
+
+  - name: int_sidra_versoes
+    description: >
+      Histórico de revisões das Contas Nacionais Trimestrais. Cada linha é uma versão de um
+      número do IBGE, válida de `vigente_desde` até `vigente_ate` (nulo = versão atual).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["tabela", "variavel", "categoria", "periodo", "vigente_desde"]
+
+  - name: int_validacao_rotulos
+    description: >
+      Meses rotulados como positivos ou negativos para cada índice e horizonte de validação.
+      Base comum de mart_validacao_sinal e mart_roc.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["indice", "horizonte_meses", "periodo"]

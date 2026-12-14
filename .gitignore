@@ -1,0 +1,37 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Dados locais (reconstruíveis a partir das fontes públicas)
+data/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+logs/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.auto.tfvars
+terraform.tfvars
+backend.hcl
+!backend.hcl.example
+
+# Painel gerado (reconstruível com `pulso painel`)
+dashboard/build/
+
+# Segredos
+.env
+*.pem
+
+# Identificador anônimo do dbt nesta máquina
+dbt/.user.yml

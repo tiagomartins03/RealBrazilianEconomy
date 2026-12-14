@@ -1,0 +1,5 @@
+# Copie para backend.hcl (ignorado pelo git).
+bucket       = "pulso-tfstate-<ID_DA_CONTA_MANAGEMENT>"
+key          = "envs/dev/terraform.tfstate"
+region       = "us-east-1"
+use_lockfile = true

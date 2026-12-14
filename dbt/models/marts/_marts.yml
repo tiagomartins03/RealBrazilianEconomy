@@ -1,0 +1,135 @@
+version: 2
+
+models:
+  - name: fct_observacao
+    description: Valor vigente de cada observação oficial.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["serie_id", "data_referencia"]
+    columns:
+      - name: serie_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_serie')
+                field: serie_id
+      - name: valor
+        data_tests: [not_null]
+
+  - name: fct_observacao_historico
+    description: Todas as versões de cada observação (visão bitemporal).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["serie_id", "data_referencia", "vigente_desde"]
+
+  - name: mart_tendencias
+    description: Média móvel, variação padronizada, direção e avaliação de cada série.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["serie_id", "periodo"]
+    columns:
+      - name: direcao
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["subindo", "caindo", "estavel"]
+      - name: avaliacao
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["melhorando", "piorando", "estavel"]
+
+  - name: mart_indice_difusao
+    description: Percentual de indicadores antecedentes piorando em cada mês.
+    columns:
+      - name: periodo
+        data_tests: [unique, not_null]
+      - name: indice_difusao
+        data_tests:
+          - not_null
+
+  - name: mart_risco_recessao
+    description: Índice de difusão com a marcação das recessões do CODACE.
+    columns:
+      - name: periodo
+        data_tests: [unique, not_null]
+
+  - name: mart_focus_expectativas
+    description: Expectativas anuais do Focus por data de coleta.
+
+  - name: mart_pib
+    description: >
+      PIB trimestral do IBGE por componente (oferta e demanda), com as quatro taxas
+      de variação que a imprensa divulga. Valores vigentes, já com as revisões.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["periodo", "componente_id"]
+    columns:
+      - name: componente_id
+        data_tests: [not_null]
+      - name: grupo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["total", "oferta", "demanda"]
+
+  - name: mart_validacao_sinal
+    description: >
+      Teste de antecedência dos índices contra a cronologia do CODACE: média do índice e
+      AUC por horizonte (0, 3, 6 e 12 meses antes do início das recessões).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["indice", "horizonte_meses"]
+    columns:
+      - name: auc
+        description: "0,5 = sem poder de separação; 1 = separação perfeita"
+
+  - name: mart_roc
+    description: >
+      Curva ROC de cada índice e horizonte (um ponto por corte candidato), com o ponto de
+      corte ótimo pelo índice de Youden (J = sensibilidade + especificidade − 1).
+      O corte de h = 0 define a faixa "alto" do painel.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["indice", "horizonte_meses", "corte"]
+    columns:
+      - name: sensibilidade
+        data_tests: [not_null]
+      - name: especificidade
+        data_tests: [not_null]
+
+  - name: mart_faixas_risco
+    description: >
+      Cortes das faixas baixo / atenção / alto de cada índice, derivados da curva ROC
+      (Youden para "alto"; sensibilidade mínima para "atenção"). Uma linha por índice.
+    columns:
+      - name: indice
+        data_tests: [unique, not_null]
+      - name: corte_alto
+        data_tests: [not_null]
+      - name: corte_atencao
+        data_tests: [not_null]
+
+exposures:
+  - name: painel_pulso_economico
+    type: dashboard
+    description: Painel HTML estático (pulso painel) com o risco de recessão, o PIB e as tendências.
+    owner:
+      name: Pulso Econômico
+    depends_on:
+      - ref('mart_risco_recessao')
+      - ref('mart_tendencias')
+      - ref('mart_focus_expectativas')
+      - ref('mart_pib')
+      - ref('mart_validacao_sinal')
+      - ref('mart_roc')
+      - ref('mart_faixas_risco')
+      - ref('dim_serie')
+      - ref('codace_recessoes')

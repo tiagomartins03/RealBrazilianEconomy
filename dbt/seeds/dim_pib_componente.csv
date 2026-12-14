@@ -1,0 +1,10 @@
+componente_id,nome,categoria_ibge,grupo,ordem
+pib,PIB a preços de mercado,90707,total,0
+agropecuaria,Agropecuária,90687,oferta,1
+industria,Indústria,90691,oferta,2
+servicos,Serviços,90696,oferta,3
+consumo_familias,Consumo das famílias,93404,demanda,4
+consumo_governo,Consumo do governo,93405,demanda,5
+investimento,Investimento (FBCF),93406,demanda,6
+exportacoes,Exportações,93407,demanda,7
+importacoes,Importações,93408,demanda,8

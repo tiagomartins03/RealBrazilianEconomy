@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulso Econômico</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
+        integrity="sha384-Mx5lkUEQPM1pOJCwFtUICyX45KNojXbkWdYhkKUKsbv391mavbfoAmONbzkgYPzR"
+        crossorigin="anonymous"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f6f4;
+    --surface-1: #ffffff;
+    --border: #e4e4e0;
+    --grid: #ececec;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --faixa: rgba(25, 25, 25, 0.07);
+    --faixa-texto: #8a8a8a;
+    --good: #0b7a1f;
+    --critical: #c62f30;
+    --warning: #9a6700;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #111111;
+      --surface-1: #191919;
+      --border: #2c2c2c;
+      --grid: #262626;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --faixa: rgba(255, 255, 255, 0.08);
+      --faixa-texto: #8a8a8a;
+      --good: #0aac23;
+      --critical: #eb6263;
+      --warning: #fbb315;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { margin: 0; font-size: 28px; letter-spacing: -0.01em; }
+  header p { margin: 4px 0 0; color: var(--text-secondary); }
+  h2 { font-size: 19px; margin: 0 0 4px; }
+  .nota { color: var(--text-secondary); margin: 0 0 16px; font-size: 14px; max-width: 760px; }
+  section {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 20px 12px;
+    margin-top: 20px;
+  }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 24px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .rotulo { color: var(--text-secondary); font-size: 13px; }
+  .tile .valor { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tile .sub { color: var(--text-secondary); font-size: 13px; }
+  .grafico { width: 100%; height: 380px; }
+  .controles { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  select {
+    font: inherit; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; min-width: 280px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--text-secondary); font-weight: 500; border-bottom: 1px solid var(--border); padding: 8px 10px; }
+  td { border-bottom: 1px solid var(--grid); padding: 8px 10px; }
+  td.num, th.num { text-align: right; }
+  tr.grupo td { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 16px; border-bottom: none; }
+  .status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .nowrap { white-space: nowrap; }
+  .status.good { color: var(--good); }
+  .status.critical { color: var(--critical); }
+  .status.warning { color: var(--warning); }
+  .status.neutro { color: var(--text-secondary); }
+  .validacao { display: flex; gap: 32px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .validacao b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .duas-colunas { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; }
+  @media (max-width: 860px) { .duas-colunas { grid-template-columns: 1fr; } }
+  footer { color: var(--text-secondary); font-size: 13px; margin-top: 28px; }
+  footer a { color: inherit; }
+  .erro { padding: 16px; border: 1px solid var(--critical); border-radius: 8px; color: var(--critical); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Pulso Econômico</h1>
+    <p>Como está a economia brasileira e para onde ela aponta. Dados públicos do Banco Central e do IBGE. A data da última atualização está no rodapé.</p>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section>
+    <h2>Risco de recessão</h2>
+    <p class="nota">
+      Resumo dos indicadores <b>antecedentes</b>: juros, câmbio, crédito, expectativas do Focus e produção
+      industrial de bens de capital e de bens duráveis. Média móvel de 3 meses. As faixas cinzas são as
+      recessões datadas pelo CODACE/FGV.
+    </p>
+    <div class="controles">
+      <label for="sel-indice" class="nota" style="margin:0">Índice</label>
+      <select id="sel-indice" style="min-width:0">
+        <option value="difusao">Difusão: % dos antecedentes piorando</option>
+        <option value="intensidade">Intensidade: piora média, em desvios padrão</option>
+      </select>
+    </div>
+    <div id="g-risco" class="grafico" role="img" aria-label="Índice de risco de recessão ao longo do tempo"></div>
+
+    <h3 style="font-size:16px;margin:20px 0 4px">Faixas de risco</h3>
+    <p class="nota" id="faixas-nota"></p>
+    <table>
+      <thead><tr><th>Faixa</th><th>Índice</th><th>Como o corte foi escolhido</th>
+        <th class="num">Meses de recessão nesta faixa ou acima</th><th class="num">Meses normais nesta faixa ou acima</th></tr></thead>
+      <tbody id="t-faixas"></tbody>
+    </table>
+
+    <h3 style="font-size:16px;margin:20px 0 4px">O sinal funciona? Teste contra o CODACE</h3>
+    <p class="nota">
+      AUC: a chance de um mês “positivo” ter índice mais alto que um mês “negativo”.
+      0,5 é jogar moeda; 1 é separação perfeita. Antes da recessão, “positivo” é um mês fora de recessão
+      seguido do início de uma dentro do horizonte. <span id="validacao-periodo"></span>
+    </p>
+    <table>
+      <thead><tr><th>Pergunta</th><th class="num">Meses positivos</th>
+        <th class="num">AUC difusão</th><th class="num">AUC intensidade</th><th>Leitura</th></tr></thead>
+      <tbody id="t-validacao"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>PIB trimestral (IBGE)</h2>
+    <p class="nota">
+      Contas Nacionais Trimestrais: os números divulgados no dia do PIB, já com as revisões que o IBGE
+      faz nos trimestres anteriores. <span id="pib-trimestre"></span>
+    </p>
+    <div class="validacao" id="pib-taxas"></div>
+    <div class="duas-colunas">
+      <div>
+        <div class="controles">
+          <label for="sel-pib-taxa" class="nota" style="margin:0">Taxa</label>
+          <select id="sel-pib-taxa" style="min-width:0"></select>
+        </div>
+        <div id="g-pib-componentes" class="grafico" role="img" aria-label="Variação do PIB por componente"></div>
+      </div>
+      <div>
+        <p class="nota" style="margin:6px 0 10px">Histórico desde 1996, com as recessões do CODACE.</p>
+        <div id="g-pib-historico" class="grafico" role="img" aria-label="Histórico do crescimento do PIB"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Situação atual de cada indicador</h2>
+    <p class="nota">
+      Direção da média móvel de 3 períodos, padronizada pela própria volatilidade histórica da série.
+      “Avaliação” considera se subir é bom ou ruim para a economia (ex.: desemprego subindo = piorando).
+    </p>
+    <table>
+      <thead><tr><th>Indicador</th><th>Período</th><th class="num">Valor</th><th>Direção</th><th>Avaliação</th></tr></thead>
+      <tbody id="t-situacao"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Série histórica</h2>
+    <div class="controles">
+      <label for="sel-serie" class="nota" style="margin:0">Indicador</label>
+      <select id="sel-serie"></select>
+      <span class="nota" style="margin:0" id="unidade-serie"></span>
+    </div>
+    <div id="g-serie" class="grafico" role="img" aria-label="Série histórica do indicador escolhido"></div>
+  </section>
+
+  <section>
+    <h2>Expectativas do mercado (Boletim Focus)</h2>
+    <p class="nota">Mediana das projeções de cerca de 100 instituições, para o ano corrente e o seguinte. Última coleta de cada semana.</p>
+    <div class="controles">
+      <label for="sel-focus" class="nota" style="margin:0">Indicador</label>
+      <select id="sel-focus"></select>
+    </div>
+    <div id="g-focus" class="grafico" role="img" aria-label="Expectativas do Focus"></div>
+  </section>
+
+  <footer>
+    <span id="rodape"></span><br>
+    Fontes: <a href="https://www3.bcb.gov.br/sgspub/">BCB/SGS</a>,
+    <a href="https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/aplicacao#!/recursos">BCB/Focus</a>,
+    <a href="https://sidra.ibge.gov.br/tabela/5932">IBGE/SIDRA (Contas Nacionais Trimestrais)</a>,
+    <a href="https://portalibre.fgv.br/codace">CODACE/FGV IBRE</a>.
+    Indicador descritivo, não é previsão nem recomendação.
+  </footer>
+</main>
+
+<script>
+const D = /*__DADOS__*/null;
+
+// ---------- formatação ----------
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const paraData = (iso) => { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d); };
+const mesAno = (iso) => { const d = paraData(iso); return `${MESES[d.getMonth()]}/${d.getFullYear()}`; };
+const diaMesAno = (iso) => paraData(iso).toLocaleDateString("pt-BR");
+const num = (v, casas = 1) => v == null ? "–" :
+  v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const casasPorUnidade = (u) => (u === "R$ milhões" ? 0 : u === "índice" ? 1 : 2);
+const fmtValor = (v, unidade) => {
+  if (v == null) return "–";
+  if (unidade === "R$/US$") return "R$ " + num(v, 2);
+  if (unidade === "R$ milhões") return "R$ " + num(v, 0) + " mi";
+  if (unidade && unidade.startsWith("%")) return num(v, 2) + unidade;
+  return num(v, casasPorUnidade(unidade));
+};
+const pct = (v) => (v == null ? "–" : num(v, 0) + "%");
+
+const cor = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+const tema = () => ({
+  texto: cor("--text-primary"), texto2: cor("--text-secondary"), grid: cor("--grid"),
+  borda: cor("--border"), superficie: cor("--surface-1"),
+  s1: cor("--series-1"), s2: cor("--series-2"), faixa: cor("--faixa"), faixaTexto: cor("--faixa-texto"),
+  alerta: cor("--critical"), atencao: cor("--warning"),
+});
+
+const series = Object.fromEntries(D.series.map((s) => [s.serie_id, s]));
+
+// Opções comuns: eixos discretos, grade recessiva, tooltip com crosshair.
+function base(t) {
+  return {
+    backgroundColor: "transparent",
+    textStyle: { fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif", color: t.texto2 },
+    grid: { left: 8, right: 96, top: 36, bottom: 28, containLabel: true },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "line", lineStyle: { color: t.texto2, width: 1 } },
+      backgroundColor: t.superficie, borderColor: t.borda, textStyle: { color: t.texto, fontSize: 13 },
+      extraCssText: "box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px;",
+    },
+    xAxis: {
+      type: "time",
+      axisLine: { lineStyle: { color: t.borda } }, axisTick: { show: false },
+      axisLabel: { color: t.texto2, hideOverlap: true },
+      splitLine: { show: false },
+    },
+    yAxis: {
+      type: "value", scale: true,
+      axisLine: { show: false }, axisTick: { show: false },
+      axisLabel: { color: t.texto2 },
+      splitLine: { lineStyle: { color: t.grid, width: 1 } },
+    },
+    dataZoom: [{ type: "inside", throttle: 50 }],
+    animationDuration: 300,
+  };
+}
+
+// Linha fina com rótulo direto no último ponto (a identidade não depende só da cor).
+function linha(nome, dados, corLinha, t, rotulo = nome) {
+  return {
+    name: nome, type: "line", showSymbol: false, symbolSize: 8,
+    lineStyle: { width: 2, color: corLinha }, itemStyle: { color: corLinha },
+    emphasis: { focus: "series" },
+    endLabel: { show: true, formatter: rotulo, color: t.texto, fontSize: 12, distance: 6 },
+    labelLayout: { moveOverlap: "shiftY" },
+    data: dados,
+  };
+}
+
+const graficos = {};
+function grafico(id) {
+  if (!graficos[id]) graficos[id] = echarts.init(document.getElementById(id), null, { renderer: "svg" });
+  return graficos[id];
+}
+
+// ---------- tiles ----------
+function renderTiles() {
+  const ult = D.risco[D.risco.length - 1];
+  const focus = (ind) => {
+    const pts = D.focus.filter((f) => f.indicador === ind && f.horizonte === "corrente");
+    return pts[pts.length - 1];
+  };
+  const pib = focus("PIB Total"), selic = focus("Selic"), ipca = focus("IPCA");
+  const tiles = [
+    { rotulo: "Risco de recessão (difusão, 3 meses)", valor: pct(ult.indice_difusao_mm3),
+      sub: `Faixa ${FAIXAS[faixaDe(ult.indice_difusao_mm3, "difusao")] ?? "–"} · ${ult.indicadores_piorando} de ${ult.indicadores_avaliados} antecedentes piorando em ${mesAno(ult.periodo)}` },
+    pibTotal.length && { rotulo: `PIB do ${trimestre(pibTotal.at(-1).periodo)} (IBGE)`, valor: pctSinal(pibTotal.at(-1).var_tri_anterior),
+      sub: `contra o trimestre anterior; ${pctSinal(pibTotal.at(-1).var_ano_anterior)} contra um ano antes` },
+    pib && { rotulo: `PIB esperado para ${pib.ano_referencia}`, valor: num(pib.mediana, 2) + "%",
+      sub: `Focus, coleta de ${diaMesAno(pib.data_coleta)}` },
+    ipca && { rotulo: `IPCA esperado para ${ipca.ano_referencia}`, valor: num(ipca.mediana, 2) + "%",
+      sub: `Focus, coleta de ${diaMesAno(ipca.data_coleta)}` },
+    selic && { rotulo: `Selic esperada no fim de ${selic.ano_referencia}`, valor: num(selic.mediana, 2) + "%",
+      sub: `Focus, coleta de ${diaMesAno(selic.data_coleta)}` },
+  ].filter(Boolean);
+  document.getElementById("tiles").innerHTML = tiles.map((x) =>
+    `<div class="tile"><div class="rotulo">${x.rotulo}</div><div class="valor">${x.valor}</div><div class="sub">${x.sub}</div></div>`
+  ).join("");
+
+  renderValidacao();
+  renderFaixas();
+}
+
+// ---------- validação ----------
+const PERGUNTAS = { 0: "Está em recessão agora?", 3: "Recessão começa em até 3 meses?",
+  6: "Recessão começa em até 6 meses?", 12: "Recessão começa em até 12 meses?" };
+const auc = (v) => (v == null ? "–" : num(v, 2));
+function leitura(v) {
+  if (v == null) return "–";
+  if (v >= 0.8) return '<span class="status good">▲ forte</span>';
+  if (v >= 0.65) return '<span class="status neutro">● moderado</span>';
+  return '<span class="status critical">▼ fraco: quase moeda</span>';
+}
+function renderValidacao() {
+  const por = (indice, h) => D.validacao.find((v) => v.indice === indice && v.horizonte_meses === h);
+  const horizontes = [...new Set(D.validacao.map((v) => v.horizonte_meses))].sort((a, b) => a - b);
+  document.getElementById("t-validacao").innerHTML = horizontes.map((h) => {
+    const d = por("difusao", h), i = por("intensidade", h);
+    const melhor = Math.max(d?.auc ?? 0, i?.auc ?? 0);
+    return `<tr><td>${PERGUNTAS[h] ?? `Até ${h} meses?`}</td>
+      <td class="num">${d?.meses_positivos ?? "–"} <span class="nota">(${d?.recessoes_cobertas ?? 0} recessões)</span></td>
+      <td class="num">${auc(d?.auc)}</td><td class="num">${auc(i?.auc)}</td><td>${leitura(melhor)}</td></tr>`;
+  }).join("");
+  const v = D.validacao[0];
+  if (v) document.getElementById("validacao-periodo").textContent =
+    `Período testado: ${mesAno(v.primeiro_mes)} a ${mesAno(v.ultimo_mes)} (até onde o CODACE já datou os ciclos).`;
+}
+
+// ---------- faixas de risco ----------
+const faixas = Object.fromEntries(D.faixas.map((f) => [f.indice, f]));
+const FAIXAS = {
+  alto: '<span class="status critical">▲ Alto</span>',
+  atencao: '<span class="status warning">● Atenção</span>',
+  baixo: '<span class="status good">▼ Baixo</span>',
+};
+function faixaDe(valor, indice) {
+  const f = faixas[indice];
+  if (!f || valor == null) return null;
+  return valor >= f.corte_alto ? "alto" : valor >= f.corte_atencao ? "atencao" : "baixo";
+}
+function renderFaixas() {
+  const linhas = [];
+  for (const indice of ["difusao", "intensidade"]) {
+    const f = faixas[indice];
+    if (!f) continue;
+    const fmt = INDICES[indice].fmtCorte;
+    const nome = indice === "difusao" ? "Difusão" : "Intensidade";
+    linhas.push(`<tr><td>${FAIXAS.alto}</td><td class="nowrap">${nome} ≥ ${fmt(f.corte_alto)}</td>
+      <td>Ponto ótimo de Youden na curva ROC (J = ${num(f.youden_j, 2)})</td>
+      <td class="num">${pct(100 * f.sensibilidade_alto)}</td><td class="num">${pct(100 * f.falso_alarme_alto)}</td></tr>`);
+    linhas.push(`<tr><td>${FAIXAS.atencao}</td><td class="nowrap">${nome} ≥ ${fmt(f.corte_atencao)}</td>
+      <td>Maior corte que ainda pega ${pct(100 * f.sensibilidade_atencao)} dos meses de recessão</td>
+      <td class="num">${pct(100 * f.sensibilidade_atencao)}</td><td class="num">${pct(100 * f.falso_alarme_atencao)}</td></tr>`);
+    linhas.push(`<tr><td>${FAIXAS.baixo}</td><td class="nowrap">${nome} &lt; ${fmt(f.corte_atencao)}</td><td>Abaixo da atenção</td>
+      <td class="num">–</td><td class="num">–</td></tr>`);
+  }
+  document.getElementById("t-faixas").innerHTML = linhas.join("");
+  const d = faixas.difusao;
+  if (d) document.getElementById("faixas-nota").textContent =
+    `Cortes tirados da curva ROC de "está em recessão agora?", sobre ${d.meses_recessao} meses de recessão e ` +
+    `${d.meses_normais} meses normais. Na difusão, qualquer corte entre ${num(d.corte_equivalente_min, 1)}% e ` +
+    `${num(d.corte_equivalente_max, 1)}% separa praticamente igual (J a até 0,02 do máximo): o número exato importa ` +
+    `menos que a faixa. Os cortes descrevem o passado (3 recessões) e não garantem o futuro.`;
+}
+
+// ---------- risco ----------
+const INDICES = {
+  difusao: { nome: "Difusão (média 3 meses)", col: "indice_difusao_mm3", fmt: pct,
+    fmtCorte: (v) => num(v, 1) + "%",
+    eixo: { scale: false, min: 0, max: 100, formatter: "{value}%" } },
+  intensidade: { nome: "Intensidade (média 3 meses)", col: "indice_intensidade_mm3",
+    fmt: (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), 2) + " dp"),
+    fmtCorte: (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), 2) + " dp",
+    eixo: { scale: true, formatter: (v) => num(v, 1) } },
+};
+function renderRisco(t) {
+  const ind = INDICES[document.getElementById("sel-indice").value];
+  const porData = Object.fromEntries(D.risco.map((r) => [r.periodo, r]));
+  const opt = base(t);
+  opt.yAxis = { ...opt.yAxis, scale: ind.eixo.scale, min: ind.eixo.min, max: ind.eixo.max,
+    axisLabel: { color: t.texto2, formatter: ind.eixo.formatter } };
+  opt.tooltip.formatter = (ps) => {
+    const r = porData[ps[0].value[0]];
+    if (!r) return "";
+    return `<b>${mesAno(r.periodo)}</b>${r.em_recessao ? ' · <span style="color:' + t.texto2 + '">recessão (CODACE)</span>' : ""}<br>
+      Difusão (3 meses): <b>${pct(r.indice_difusao_mm3)}</b><br>
+      Intensidade (3 meses): <b>${INDICES.intensidade.fmt(r.indice_intensidade_mm3)}</b><br>
+      No mês: ${r.indicadores_piorando} de ${r.indicadores_avaliados} antecedentes piorando<br>
+      Faixa (difusão): ${FAIXAS[faixaDe(r.indice_difusao_mm3, "difusao")] ?? "–"}`;
+  };
+  const s = linha(ind.nome, D.risco.map((r) => [r.periodo, r[ind.col]]), t.s1, t,
+    ind.fmt(D.risco[D.risco.length - 1][ind.col]));
+  s.markArea = {
+    silent: true, itemStyle: { color: t.faixa },
+    label: { color: t.faixaTexto, fontSize: 11, position: "insideTop" },
+    data: D.recessoes.map((r) => [{ name: "Recessão", xAxis: r.inicio }, { xAxis: r.fim }]),
+  };
+  const f = faixas[document.getElementById("sel-indice").value];
+  if (f) {
+    const linhaCorte = (y, cor, rotulo) => ({
+      yAxis: y, lineStyle: { color: cor, type: "dashed", width: 1 },
+      label: { formatter: rotulo, color: cor, fontSize: 11, position: "insideEndTop" },
+    });
+    s.markLine = {
+      silent: true, symbol: "none",
+      data: [
+        linhaCorte(f.corte_alto, t.alerta, `alto ≥ ${ind.fmtCorte(f.corte_alto)}`),
+        linhaCorte(f.corte_atencao, t.atencao, `atenção ≥ ${ind.fmtCorte(f.corte_atencao)}`),
+      ],
+    };
+  }
+  opt.series = [s];
+  grafico("g-risco").setOption(opt, true);
+}
+
+// ---------- PIB (IBGE) ----------
+const TAXAS_PIB = {
+  var_tri_anterior: "Contra o trimestre anterior (dessazonalizado)",
+  var_ano_anterior: "Contra o mesmo trimestre do ano anterior",
+  acumulado_ano: "Acumulado no ano",
+  acumulado_4_tri: "Acumulado em 4 trimestres",
+};
+const trimestre = (iso) => { const d = paraData(iso); return `${Math.floor(d.getMonth() / 3) + 1}º tri/${d.getFullYear()}`; };
+const pctSinal = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), 1) + "%");
+const pibTotal = D.pib.filter((p) => p.componente_id === "pib");
+const ultimoTriPib = D.pib.length ? D.pib[D.pib.length - 1].periodo : null;
+
+function renderPibTaxas() {
+  if (!ultimoTriPib) return;
+  const p = pibTotal[pibTotal.length - 1];
+  document.getElementById("pib-trimestre").textContent = `Último trimestre divulgado: ${trimestre(p.periodo)}.`;
+  document.getElementById("pib-taxas").innerHTML = Object.entries(TAXAS_PIB).map(([col, rotulo]) =>
+    `<div><b>${pctSinal(p[col])}</b><br><span class="nota">${rotulo.toLowerCase()}</span></div>`).join("");
+  const sel = document.getElementById("sel-pib-taxa");
+  sel.innerHTML = Object.entries(TAXAS_PIB).map(([col, rotulo]) => `<option value="${col}">${rotulo}</option>`).join("");
+  sel.addEventListener("change", () => renderPibComponentes(tema()));
+}
+
+function renderPibComponentes(t) {
+  if (!ultimoTriPib) return;
+  const col = document.getElementById("sel-pib-taxa").value;
+  const linhas = D.pib.filter((p) => p.periodo === ultimoTriPib).sort((a, b) => a.ordem - b.ordem);
+  const nome = (p) => p.componente_id === "importacoes" ? "Importações (−)" : p.nome;
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: 8, top: 8, bottom: 8, containLabel: true };
+  opt.tooltip = { ...opt.tooltip, trigger: "item", valueFormatter: pctSinal };
+  // Escala simétrica com folga: os rótulos das barras negativas não encostam nos nomes.
+  const maxAbs = Math.max(...linhas.map((p) => Math.abs(p[col] ?? 0)), 0.1) * 1.45;
+  opt.xAxis = { type: "value", min: -maxAbs, max: maxAbs, axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } };
+  opt.yAxis = {
+    type: "category", inverse: true, data: linhas.map(nome),
+    axisLine: { lineStyle: { color: t.borda } }, axisTick: { show: false },
+    axisLabel: { color: t.texto },
+  };
+  opt.series = [{
+    type: "bar", name: TAXAS_PIB[col], barCategoryGap: "35%",
+    data: linhas.map((p) => ({
+      value: p[col],
+      itemStyle: {
+        color: t.s1,
+        borderRadius: p[col] >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4],
+        opacity: p.componente_id === "pib" ? 1 : 0.75,
+      },
+      label: {
+        show: true, position: p[col] >= 0 ? "right" : "left", color: t.texto, fontSize: 12,
+        fontWeight: p.componente_id === "pib" ? 600 : 400, formatter: () => pctSinal(p[col]),
+      },
+    })),
+  }];
+  grafico("g-pib-componentes").setOption(opt, true);
+}
+
+function renderPibHistorico(t) {
+  if (!pibTotal.length) return;
+  const opt = base(t);
+  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
+  opt.yAxis.axisLabel = { color: t.texto2, formatter: "{value}%" };
+  opt.tooltip.formatter = (ps) => {
+    const p = pibTotal.find((x) => x.periodo === ps[0].value[0]);
+    if (!p) return "";
+    return `<b>${trimestre(p.periodo)}</b><br>
+      Contra o trimestre anterior: <b>${pctSinal(p.var_tri_anterior)}</b><br>
+      Em 4 trimestres: <b>${pctSinal(p.acumulado_4_tri)}</b>`;
+  };
+  const acum = linha("Acumulado em 4 trimestres", pibTotal.map((p) => [p.periodo, p.acumulado_4_tri]), t.s2, t,
+    pctSinal(pibTotal[pibTotal.length - 1].acumulado_4_tri));
+  acum.markArea = {
+    silent: true, itemStyle: { color: t.faixa },
+    data: D.recessoes.map((r) => [{ xAxis: r.inicio }, { xAxis: r.fim }]),
+  };
+  opt.series = [
+    { name: "Contra o trimestre anterior", type: "bar", barMaxWidth: 6, itemStyle: { color: t.s1, borderRadius: 1 },
+      data: pibTotal.map((p) => [p.periodo, p.var_tri_anterior]) },
+    acum,
+  ];
+  grafico("g-pib-historico").setOption(opt, true);
+}
+
+// ---------- tabela de situação ----------
+const ORDEM_TIPO = ["antecedente", "coincidente", "defasado"];
+const TITULO_TIPO = { antecedente: "Antecedentes: mudam antes da economia",
+  coincidente: "Coincidentes: mudam junto", defasado: "Defasados: confirmam depois" };
+const SETA = { subindo: "↑ subindo", caindo: "↓ caindo", estavel: "→ estável" };
+const AVALIACAO = {
+  melhorando: '<span class="status good">▲ melhorando</span>',
+  piorando: '<span class="status critical">▼ piorando</span>',
+  estavel: '<span class="status neutro">● estável</span>',
+};
+
+function renderSituacao() {
+  const linhas = [];
+  for (const tipo of ORDEM_TIPO) {
+    const doTipo = D.situacao.filter((s) => series[s.serie_id].tipo_indicador === tipo)
+      .sort((a, b) => series[a.serie_id].nome.localeCompare(series[b.serie_id].nome, "pt-BR"));
+    if (!doTipo.length) continue;
+    linhas.push(`<tr class="grupo"><td colspan="5">${TITULO_TIPO[tipo]}</td></tr>`);
+    for (const s of doTipo) {
+      const meta = series[s.serie_id];
+      linhas.push(`<tr><td>${meta.nome}</td><td>${mesAno(s.periodo)}</td>
+        <td class="num">${fmtValor(s.valor, meta.unidade)}</td>
+        <td>${SETA[s.direcao] ?? "–"}</td><td>${AVALIACAO[s.avaliacao] ?? "–"}</td></tr>`);
+    }
+  }
+  document.getElementById("t-situacao").innerHTML = linhas.join("");
+}
+
+// ---------- série histórica ----------
+const porSerie = {};
+D.tendencias.forEach((p) => (porSerie[p.serie_id] ??= []).push(p));
+
+function preencherSelecao() {
+  const sel = document.getElementById("sel-serie");
+  sel.innerHTML = ORDEM_TIPO.map((tipo) => {
+    const ops = D.series.filter((s) => s.tipo_indicador === tipo && porSerie[s.serie_id])
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+      .map((s) => `<option value="${s.serie_id}">${s.nome}</option>`).join("");
+    return `<optgroup label="${tipo[0].toUpperCase() + tipo.slice(1)}s">${ops}</optgroup>`;
+  }).join("");
+  sel.value = "ibc_br";
+  document.getElementById("sel-indice").addEventListener("change", () => renderRisco(tema()));
+  sel.addEventListener("change", () => renderSerie(tema()));
+
+  const indicadores = [...new Set(D.focus.map((f) => f.indicador))];
+  const selF = document.getElementById("sel-focus");
+  selF.innerHTML = indicadores.map((i) => `<option>${i}</option>`).join("");
+  selF.value = indicadores.includes("PIB Total") ? "PIB Total" : indicadores[0];
+  selF.addEventListener("change", () => renderFocus(tema()));
+}
+
+function renderSerie(t) {
+  const id = document.getElementById("sel-serie").value;
+  const meta = series[id], pts = porSerie[id] || [];
+  const opt = base(t);
+  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
+  document.getElementById("unidade-serie").textContent = `Unidade: ${meta.unidade}`;
+  opt.tooltip.valueFormatter = (v) => fmtValor(v, meta.unidade);
+  opt.series = [
+    linha("Valor do período", pts.map((p) => [p.periodo, p.valor]), t.s1, t, "valor"),
+    linha("Média móvel (3)", pts.map((p) => [p.periodo, p.media_movel]), t.s2, t, "média"),
+  ];
+  grafico("g-serie").setOption(opt, true);
+}
+
+// ---------- Focus ----------
+function renderFocus(t) {
+  const ind = document.getElementById("sel-focus").value;
+  const pts = D.focus.filter((f) => f.indicador === ind);
+  const unidade = ind === "Câmbio" ? "R$/US$" : "%";
+  const opt = base(t);
+  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
+  opt.tooltip.valueFormatter = (v) => (unidade === "%" ? num(v, 2) + "%" : "R$ " + num(v, 2));
+  const de = (h) => pts.filter((p) => p.horizonte === h).map((p) => [p.data_coleta, p.mediana]);
+  opt.series = [
+    linha("Para o ano corrente", de("corrente"), t.s1, t, "ano corrente"),
+    linha("Para o ano seguinte", de("seguinte"), t.s2, t, "ano seguinte"),
+  ];
+  grafico("g-focus").setOption(opt, true);
+}
+
+// ---------- montagem ----------
+function renderGraficos() {
+  const t = tema();
+  renderRisco(t); renderPibComponentes(t); renderPibHistorico(t); renderSerie(t); renderFocus(t);
+}
+
+if (!D || typeof echarts === "undefined") {
+  document.querySelector("main").insertAdjacentHTML("afterbegin",
+    '<p class="erro">Não foi possível carregar os dados ou a biblioteca de gráficos (precisa de internet para o ECharts).</p>');
+} else {
+  renderTiles(); renderPibTaxas(); renderSituacao(); preencherSelecao(); renderGraficos();
+  document.getElementById("rodape").textContent =
+    `Gerado em ${new Date(D.gerado_em).toLocaleString("pt-BR")}.`;
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderGraficos);
+  window.addEventListener("resize", () => Object.values(graficos).forEach((g) => g.resize()));
+}
+</script>
+</body>
+</html>

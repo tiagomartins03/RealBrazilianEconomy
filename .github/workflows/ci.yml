@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-dbt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --extra dev
+      - name: Lint
+        run: uv run ruff check .
+      - name: Testes unitários
+        run: uv run pytest -q
+      - name: Pipeline local de ponta a ponta (APIs reais + dbt build no DuckDB + painel)
+        # Histórico curto para o CI ser rápido; o resultado é descartado no fim do job.
+        run: uv run pulso atualizar --inicio 2018-01-01
+      - uses: actions/upload-artifact@v4
+        with:
+          name: painel
+          path: dashboard/build/index.html
+          retention-days: 7
+
+  dag-airflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Valida o DAG (import, catchup, retries)
+        run: |
+          uv sync --extra dev
+          uv pip install "apache-airflow>=3.0,<4"
+          uv run pytest -q tests/test_dag.py
+
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir:
+          - bootstrap
+          - organization
+          - envs/dev
+          - envs/qa
+          - envs/prod
+    defaults:
+      run:
+        working-directory: infra/terraform/${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.17"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate

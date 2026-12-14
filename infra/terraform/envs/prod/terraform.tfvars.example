@@ -1,0 +1,3 @@
+conta_id           = "<ID_DA_CONTA_PULSO_PROD>"
+github_repositorio = "seu-usuario/pulso-economico"
+email_alertas      = "seuemail@gmail.com"

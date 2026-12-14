@@ -1,0 +1,31 @@
+# Ambiente escolhido pela variável DBT_TARGET (local, dev, qa ou prod).
+# Nenhum segredo fica aqui: no AWS a autenticação vem da role (OIDC no CI, SSO localmente).
+pulso:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('PULSO_DUCKDB_PATH', '../data/warehouse/pulso.duckdb') }}"
+      threads: 4
+      settings:
+        memory_limit: "3GB"
+
+    dev: &athena
+      type: athena
+      region_name: us-east-1
+      database: awsdatacatalog
+      schema: pulso_dev_gold
+      work_group: pulso-dev
+      s3_staging_dir: "{{ env_var('PULSO_ATHENA_RESULTS', 's3://definir/athena-results/') }}"
+      s3_data_dir: "{{ env_var('PULSO_WAREHOUSE_URI', 's3://definir/warehouse/') }}"
+      threads: 4
+
+    qa:
+      <<: *athena
+      schema: pulso_qa_gold
+      work_group: pulso-qa
+
+    prod:
+      <<: *athena
+      schema: pulso_prod_gold
+      work_group: pulso-prod

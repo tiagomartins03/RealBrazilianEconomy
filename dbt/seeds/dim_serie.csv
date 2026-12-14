@@ -1,0 +1,17 @@
+serie_id,nome,fonte,codigo_origem,frequencia,unidade,pilar,polaridade,tipo_indicador
+selic_meta,Meta da taxa Selic,bcb_sgs,432,D,% a.a.,juros,-1,antecedente
+dolar_venda,Dólar americano (venda),bcb_sgs,1,D,R$/US$,externo,-1,antecedente
+concessoes_credito,Concessões de crédito - total,bcb_sgs,20631,M,R$ milhões,credito,1,antecedente
+ibc_br,IBC-Br com ajuste sazonal,bcb_sgs,24364,M,índice,atividade,1,coincidente
+ipca_mensal,IPCA - variação mensal,bcb_sgs,433,M,% a.m.,inflacao,-1,coincidente
+ipca_12m,IPCA acumulado em 12 meses,bcb_sgs,13522,M,%,inflacao,-1,coincidente
+pib_trimestral,PIB trimestral - índice com ajuste sazonal,bcb_sgs,22099,T,índice,atividade,1,defasado
+desocupacao,Taxa de desocupação (PNAD Contínua),bcb_sgs,24369,M,%,emprego,-1,defasado
+inadimplencia,Inadimplência da carteira de crédito - total,bcb_sgs,21082,M,%,credito,-1,defasado
+focus_pib,Focus: PIB do ano corrente (mediana),bcb_focus,PIB Total,S,% a.a.,atividade,1,antecedente
+focus_ipca,Focus: IPCA do ano corrente (mediana),bcb_focus,IPCA,S,%,inflacao,-1,antecedente
+focus_selic,Focus: Selic no fim do ano corrente (mediana),bcb_focus,Selic,S,% a.a.,juros,-1,antecedente
+focus_cambio,Focus: câmbio no fim do ano corrente (mediana),bcb_focus,Câmbio,S,R$/US$,externo,-1,antecedente
+prod_bens_capital,Produção industrial - bens de capital (dessaz.),ibge_sidra,8887/12607/543/129278,M,índice,atividade,1,antecedente
+prod_bens_duraveis,Produção industrial - bens de consumo duráveis (dessaz.),ibge_sidra,8887/12607/543/129301,M,índice,atividade,1,antecedente
+prod_industria_geral,Produção industrial - indústria geral (dessaz.),ibge_sidra,8888/12607/544/129314,M,índice,atividade,1,coincidente

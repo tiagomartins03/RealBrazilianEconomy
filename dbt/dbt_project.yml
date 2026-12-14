@@ -1,0 +1,59 @@
+name: pulso
+version: "0.1.0"
+config-version: 2
+profile: pulso
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Quantos períodos entram na média móvel e na comparação da tendência
+  janela_media: 3
+  # A partir de quantos desvios padrão uma mudança conta como subida ou queda
+  limiar_tendencia: 0.25
+  # Mínimo de variações observadas antes de padronizar (desvio com poucos pontos é ruído)
+  min_observacoes_padronizacao: 24
+  # Limite da intensidade por série, em desvios padrão (evita que um choque domine o índice)
+  limite_intensidade: 3
+  # Até onde o CODACE já datou os ciclos: meses depois disso ficam fora da validação
+  codace_datado_ate: "2023-09-30"
+  # Horizontes (meses) em que o sinal é testado antes do início das recessões
+  horizontes_validacao: [0, 3, 6, 12]
+  # Faixa "atenção": maior corte que ainda pega esta fração dos meses de recessão
+  sensibilidade_faixa_atencao: 0.8
+  # Cortes com Youden J a até esta distância do máximo contam como equivalentes
+  tolerancia_youden: 0.02
+
+models:
+  pulso:
+    staging:
+      +schema: bronze
+      +materialized: view
+    intermediate:
+      +schema: silver
+      +materialized: table
+      +table_type: iceberg # usado só no Athena; ignorado pelo DuckDB
+    marts:
+      +schema: gold
+      +materialized: table
+      +table_type: iceberg
+
+seeds:
+  pulso:
+    +schema: gold
+    dim_serie:
+      +column_types:
+        codigo_origem: "{{ 'string' if target.type == 'athena' else 'varchar' }}"
+        polaridade: "{{ 'int' if target.type == 'athena' else 'integer' }}"
+    dim_pib_componente:
+      +column_types:
+        categoria_ibge: "{{ 'string' if target.type == 'athena' else 'varchar' }}"
+        ordem: "{{ 'int' if target.type == 'athena' else 'integer' }}"
+    codace_recessoes:
+      +column_types:
+        inicio: date
+        fim: date
+        trimestres: "{{ 'string' if target.type == 'athena' else 'varchar' }}"

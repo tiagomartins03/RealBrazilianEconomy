@@ -1,0 +1,61 @@
+version: 2
+
+seeds:
+  - name: dim_serie
+    description: >
+      Catálogo de séries e fonte única de verdade do projeto. A ingestão lê este arquivo
+      para saber o que buscar; o dbt o usa como dimensão.
+    columns:
+      - name: serie_id
+        data_tests: [unique, not_null]
+      - name: fonte
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["bcb_sgs", "bcb_focus", "ibge_sidra"]
+      - name: frequencia
+        description: "D = diária, S = semanal, M = mensal, T = trimestral"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["D", "S", "M", "T"]
+      - name: polaridade
+        description: "1 quando subir é bom para a economia; -1 quando subir é ruim"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, -1]
+                quote: false
+      - name: tipo_indicador
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["antecedente", "coincidente", "defasado"]
+
+  - name: codace_recessoes
+    description: >
+      Recessões da cronologia trimestral oficial do Comitê de Datação de Ciclos Econômicos
+      (CODACE/FGV IBRE), de 1995 em diante, conforme o Quadro 1 de "Datação dos ciclos
+      econômicos brasileiros de 1970-2023" (Blog do IBRE, abr/2024). Cada recessão vai do
+      trimestre seguinte ao pico até o trimestre do vale. A última datação cobre até o
+      3º tri/2023 (var `codace_datado_ate`): depois disso, "sem recessão" ainda não é gabarito.
+    columns:
+      - name: inicio
+        data_tests: [unique, not_null]
+      - name: fim
+        data_tests: [not_null]
+
+  - name: dim_pib_componente
+    description: >
+      Componentes do PIB buscados na tabela 5932 do SIDRA (Contas Nacionais Trimestrais).
+      A ingestão lê `categoria_ibge` daqui para saber o que pedir à API.
+    columns:
+      - name: componente_id
+        data_tests: [unique, not_null]
+      - name: categoria_ibge
+        data_tests: [unique, not_null]
+      - name: grupo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["total", "oferta", "demanda"]

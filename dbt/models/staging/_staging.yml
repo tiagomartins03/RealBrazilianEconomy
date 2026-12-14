@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_bcb__sgs
+    description: Tipagem das séries do SGS. Mantém todas as ingestões (inclusive repetidas).
+    columns:
+      - name: serie_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_serie')
+                field: serie_id
+      - name: data_referencia
+        data_tests: [not_null]
+      - name: valor
+        data_tests: [not_null]
+      - name: ingerido_em
+        data_tests: [not_null]
+
+  - name: stg_bcb__focus
+    description: Tipagem das expectativas anuais do Focus. Mantém todas as ingestões.
+    columns:
+      - name: indicador
+        data_tests: [not_null]
+      - name: data_coleta
+        data_tests: [not_null]
+      - name: ano_referencia
+        data_tests: [not_null]
+
+  - name: stg_ibge__sidra
+    description: Tipagem das Contas Nacionais Trimestrais do SIDRA. Mantém todas as ingestões.
+    columns:
+      - name: categoria
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_pib_componente')
+                field: categoria_ibge
+              config:
+                where: "tabela = '5932'"
+      - name: periodo
+        data_tests: [not_null]
+      - name: valor
+        data_tests: [not_null]
