@@ -15,6 +15,7 @@ com um resultado visível.
 - [x] Terraform: Organization, SCPs, orçamentos, OIDC e baseline por ambiente (escrito, ainda não aplicado)
 - [x] CI: lint, testes, pipeline de ponta a ponta, `terraform validate`
 - [x] `pulso atualizar`: ingestão + dbt + painel num comando; local como modo oficial ([ADR 0007](adr/0007-execucao-local-como-padrao.md))
+- [x] Docker: imagem do pipeline e Airflow 3 local com a DAG semanal ([ADR 0008](adr/0008-docker-e-airflow-local.md))
 
 ## Fase 1: subir na AWS (opcional)
 
@@ -28,7 +29,7 @@ com um resultado visível.
 
 ## Fase 2: orquestração serverless (opcional)
 
-- [ ] Empacotar ingestão e dbt numa imagem (ECR) e rodar como task ECS Fargate Spot
+- [ ] Publicar a imagem `pulso` do `Dockerfile` no ECR e rodá-la como task ECS Fargate Spot
 - [ ] Trocar as tasks Python do DAG por `EcsRunTaskOperator`
 - [ ] Rodar o DAG no MWAA Serverless, disparado pelo EventBridge Scheduler toda terça
       (o Focus sai na segunda)

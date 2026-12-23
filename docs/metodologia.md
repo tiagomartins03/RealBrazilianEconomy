@@ -36,8 +36,10 @@ atributos que definem como ela entra no cálculo:
 | Focus: câmbio no fim do ano | BCB Focus | semanal | antecedente | −1 | expectativa de real fraco |
 | Produção de bens de capital | IBGE PIM-PF 8887 | mensal | antecedente | +1 | máquinas hoje = produção amanhã |
 | Produção de bens duráveis | IBGE PIM-PF 8887 | mensal | antecedente | +1 | o consumo mais sensível a crédito e confiança |
-| IBC-Br, IPCA, indústria geral | BCB / IBGE | mensal | coincidente | ±1 | |
-| PIB trimestral, desemprego, inadimplência | BCB | mens./trim. | defasado | ±1 | |
+| IBC-Br e setores, IPCA, PIM, PMC, PMS, Novo CAGED | BCB / IBGE / Ipeadata | mensal | coincidente | ±1 | |
+| PIB trimestral, desemprego, inadimplência, endividamento | BCB | mens./trim. | defasado | ±1 | |
+
+A lista completa, com o código de cada série, está em [Fontes e séries](fontes-e-series.md).
 
 ---
 

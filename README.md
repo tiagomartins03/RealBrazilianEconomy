@@ -1,11 +1,30 @@
 # Pulso Econômico
 
-Como está a economia brasileira e para onde ela está indo, com dados públicos do Banco Central
-e do IBGE. Roda inteiro na sua máquina, com um comando e sem conta na nuvem.
+Como está a economia brasileira e para onde ela está indo, com dados públicos do Banco Central,
+do IBGE e do Ministério do Trabalho. Roda inteiro na sua máquina, com um comando e sem conta na
+nuvem, ou no Docker com Airflow atualizando sozinho toda semana.
 
-O projeto junta juros, câmbio, crédito, atividade, inflação, emprego e as expectativas do mercado
-(Boletim Focus) num **índice de difusão**: a porcentagem dos indicadores antecedentes que estão
-piorando. As recessões oficiais do CODACE/FGV servem de gabarito para ver se o sinal funciona.
+![Painel: resumo e termômetro de risco de recessão](docs/img/painel-risco.png)
+
+O painel reúne num só lugar:
+
+- **Risco de recessão:** um termômetro que acompanha 9 indicadores antecedentes (juros, câmbio,
+  crédito, Focus, produção de bens de capital e duráveis), testado contra as recessões oficiais
+  do CODACE/FGV.
+- **Atividade:** tabela de conjuntura com IBC-Br e setores, PIM, PMC e PMS, mês a mês e por
+  trimestre, e o PIB trimestral do IBGE por setor e componente.
+- **Inflação:** IPCA e IPCA-15 com meta e teto, e o que mais pesou no bolso por grupo e item, com
+  filtros de ano e mês e gráficos que conversam entre si.
+- **Emprego e dívidas:** admissões, desligamentos e saldo do Novo CAGED; endividamento e
+  comprometimento de renda das famílias.
+- **Expectativas:** a evolução semanal do Boletim Focus.
+
+📖 **Documentação completa em [`docs/`](docs/README.md):**
+[guia do painel](docs/visao-geral.md) ·
+[arquitetura](docs/arquitetura.md) ·
+[fontes e séries](docs/fontes-e-series.md) ·
+[operação](docs/operacao.md) ·
+[metodologia](docs/metodologia.md)
 
 > **Funciona?** Testado contra as 3 recessões do CODACE entre 2004 e 2023
 > (`mart_validacao_sinal`), o índice **identifica bem a recessão em curso** (AUC 0,81), mas
@@ -17,7 +36,7 @@ piorando. As recessões oficiais do CODACE/FGV servem de gabarito para ver se o 
 
 ## Como rodar
 
-Requisitos: [uv](https://docs.astral.sh/uv/) e internet (para as APIs do BCB e do IBGE). O uv
+Requisitos: [uv](https://docs.astral.sh/uv/) e internet (para as APIs do BCB, do IBGE e do Ipeadata). O uv
 instala o Python 3.12 sozinho; o dbt ainda não suporta versões mais novas.
 
 ```powershell
@@ -27,7 +46,8 @@ uv run pulso atualizar --abrir
 
 O `atualizar` faz tudo em sequência:
 
-1. busca os dados novos do BCB (SGS e Focus) e do IBGE (SIDRA) e grava em `data/lake/`;
+1. busca os dados novos do BCB (SGS e Focus), do IBGE (SIDRA e IPCA) e do Ipeadata e grava em
+   `data/lake/`;
 2. roda o `dbt build` no DuckDB (`data/warehouse/pulso.duckdb`), com os testes de qualidade;
 3. gera o painel em `dashboard/build/index.html` e, com `--abrir`, abre no navegador.
 
@@ -37,20 +57,57 @@ que mudou. Não há agendamento: rode o comando quando quiser dados novos. O Foc
 
 Para recomeçar do zero, apague a pasta `data/`.
 
+### Com Docker (opcional)
+
+Só precisa do [Docker Desktop](https://www.docker.com/products/docker-desktop/); não precisa de uv
+nem de Python na máquina.
+
+```powershell
+docker compose run --rm pulso                         # = pulso atualizar
+docker compose run --rm pulso ingerir --fonte bcb_focus
+```
+
+### Com Airflow, atualizando sozinho toda terça (opcional)
+
+```powershell
+docker compose --profile airflow up -d --build        # sobe Postgres + Airflow
+# abra http://localhost:8081 e ative (unpause) a DAG pulso_semanal
+docker compose --profile airflow down                 # para tudo (os dados ficam)
+```
+
+A DAG `pulso_semanal` roda às terças, 9h de Brasília: ingere as fontes em paralelo, roda o
+`dbt build` e, se os testes passarem, regera o painel. O Airflow só agenda enquanto o contêiner
+estiver de pé (com o Docker Desktop aberto). Se você ativar a DAG fora do horário, ela já roda
+uma vez, referente à última terça.
+
+Nos dois modos, `data/` e `dashboard/build/` são as mesmas pastas da execução local: dá para
+alternar entre `uv run pulso atualizar` e o Docker sem perder nada. Detalhes no
+[ADR 0008](docs/adr/0008-docker-e-airflow-local.md).
+
+| Arquivo | O que faz |
+|---|---|
+| `Dockerfile` | imagem `pulso` (só o pipeline) e imagem `airflow` (Airflow 3 + o pulso num venv próprio) |
+| `compose.yaml` | serviço `pulso` (perfil `cli`) e `postgres` + `airflow` (perfil `airflow`) |
+| `.env` (opcional, fora do git) | `AIRFLOW_PORTA` (padrão 8081); no Linux, `AIRFLOW_UID=$(id -u)` |
+
+A UI do Airflow fica sem login e só escuta em `127.0.0.1`: é para uso local, não exponha a porta.
+
 ## Arquitetura
 
 ```mermaid
 flowchart LR
     subgraph Fontes
-        SGS[BCB SGS<br/>9 séries]
-        SIDRA[IBGE SIDRA<br/>PIB trimestral]
+        SGS[BCB SGS<br/>19 séries]
         FOCUS[BCB Focus<br/>4 indicadores]
+        SIDRA[IBGE SIDRA<br/>PIB, PIM, PMC, PMS]
+        IPCA[IBGE IPCA e IPCA-15<br/>por item]
+        IPEA[Ipeadata<br/>Novo CAGED]
     end
     subgraph Lake["data/ (local)"]
         LAND[(landing<br/>Parquet append-only)]
         WH[(warehouse<br/>DuckDB)]
     end
-    SGS & FOCUS & SIDRA -->|pulso atualizar<br/>incremental + janela de revisão| LAND
+    SGS & FOCUS & SIDRA & IPCA & IPEA -->|pulso atualizar ou Airflow<br/>incremental + janela de revisão| LAND
     LAND -->|dbt build| BRONZE[bronze<br/>staging] --> SILVER[silver<br/>versões, períodos] --> GOLD[gold<br/>tendências, difusão, risco]
     GOLD --- WH
     GOLD -->|pulso painel| PAINEL[Painel HTML estático]
@@ -58,7 +115,7 @@ flowchart LR
 
 | Camada | Local (como roda hoje) | AWS (opcional, não aplicado) |
 |---|---|---|
-| Orquestração | `pulso atualizar`, à mão | Airflow no MWAA Serverless + EventBridge Scheduler (roadmap) |
+| Orquestração | `pulso atualizar`, à mão, ou Airflow no Docker (opcional) | Airflow no MWAA Serverless + EventBridge Scheduler (roadmap) |
 | Ingestão | Python (requests + pyarrow) | O mesmo código, em ECS Fargate Spot (roadmap) |
 | Armazenamento | `data/lake/` | S3, um bucket por conta |
 | Transformação | dbt-duckdb | dbt-athena, tabelas Iceberg no Glue |
@@ -74,6 +131,7 @@ Decisões e trade-offs estão em [`docs/adr/`](docs/adr/):
 5. [O que é do Terraform e o que é do dbt](docs/adr/0005-fronteira-terraform-dbt.md)
 6. [Como validar o sinal de recessão (e por que ainda não há modelo logístico)](docs/adr/0006-validacao-do-sinal.md)
 7. [Execução local como modo principal; AWS como opcional](docs/adr/0007-execucao-local-como-padrao.md)
+8. [Docker e Airflow local como opção](docs/adr/0008-docker-e-airflow-local.md)
 
 ## Comandos
 
@@ -82,11 +140,13 @@ uv run pulso atualizar --abrir                      # tudo: ingestão + dbt buil
 uv run pulso ingerir --fonte bcb_sgs                # só a ingestão, de uma fonte
 uv run pulso ingerir --inicio 2018-01-01            # primeira carga com histórico mais curto
 uv run pulso transformar --select +mart_risco_recessao   # só o dbt
+uv run pulso transformar --full-refresh             # recria tudo (após mudar colunas de seed)
 uv run pulso painel --abrir                         # só regera o painel
 uv run pytest -q; uv run ruff check .               # testes e lint
 ```
 
-Rodar de novo é seguro. A ingestão retoma da última data vista (`data/lake/_estado/`), relê só
+Rodar de novo é seguro. A ingestão retoma da última data vista (`data/lake/_estado/`, um
+arquivo por fonte), relê só
 a janela de revisão de cada série e o dbt não cria versões duplicadas.
 
 O painel é um único HTML com os dados dos marts gold embutidos. Ele não precisa de servidor, dá
@@ -107,6 +167,8 @@ stg_bcb__focus     ──▶  int_focus_ultima_versao ──▶  mart_focus_expe
 seeds: dim_serie, codace_recessoes          ──────▶  mart_risco_recessao
                                                      mart_validacao_sinal
                                                      mart_roc, mart_faixas_risco
+seeds: dim_atividade                        ──────▶  mart_atividade
+stg_ibge__ipca     ──────────────────────────────▶  mart_inflacao (seed: metas_inflacao)
 stg_ibge__sidra    ──▶  int_sidra_versoes       ──▶  mart_pib
 ```
 
@@ -123,6 +185,13 @@ stg_ibge__sidra    ──▶  int_sidra_versoes       ──▶  mart_pib
 - **`mart_roc` / `mart_faixas_risco`**: curva ROC de cada índice e as faixas do painel
   (baixo / atenção / alto). "Alto" é o corte ótimo de Youden (difusão ≥ 55,6%) e "atenção"
   é o maior corte que ainda pega 80% dos meses de recessão (≥ 33,3%).
+- **`mart_atividade`**: tabela de conjuntura do painel. Variação (%) dos índices com ajuste
+  sazonal (IBC-Br e setores, PIM, PMC, PMS) contra o mês anterior e contra o trimestre anterior
+  (média dos três meses). As linhas e a ordem vêm do seed `dim_atividade`.
+- **`mart_inflacao`**: IPCA e IPCA-15 por grupo, subgrupo, item e subitem (SIDRA 7060 e 7062),
+  com variação no mês, no ano e em 12 meses, peso e **impacto** (variação × peso, em p.p.). É a base
+  do gráfico de inflação e da lista de itens que mais pesaram. As metas do CMN vêm do seed
+  `metas_inflacao`.
 - **`fct_observacao_historico`**: todas as versões de cada ponto, com `vigente_desde` e
   `vigente_ate`, a base para o backtest honesto.
 
@@ -131,7 +200,8 @@ stg_ibge__sidra    ──▶  int_sidra_versoes       ──▶  mart_pib
 ```
 src/pulso/            ingestão (fontes/, lake.py, ingestao.py) e CLI
 dbt/                  projeto dbt (models/, seeds/, macros/, tests/)
-airflow/dags/         DAG semanal (referência; não roda no Windows sem Docker/WSL)
+airflow/dags/         DAG semanal (roda pelo compose.yaml, perfil airflow)
+Dockerfile, compose.yaml   imagens pulso e airflow; Postgres do Airflow
 dashboard/build/      painel gerado (ignorado pelo git); template em src/pulso/painel.html
 infra/terraform/      opcional, não aplicado (ADR 0007)
   bootstrap/          bucket do state (conta management)
@@ -139,7 +209,7 @@ infra/terraform/      opcional, não aplicado (ADR 0007)
   modules/workload_baseline/   lake, Glue, Athena, OIDC do pipeline, orçamento por conta
   envs/{dev,qa,prod}/          instâncias do módulo em cada conta
 .github/workflows/    ci.yml; terraform.yml (dev → qa → prod, só disparado à mão)
-docs/                 ADRs e roadmap
+docs/                 documentação, metodologia, ADRs e roadmap
 tests/                pytest
 ```
 
@@ -203,20 +273,29 @@ dev/qa), chaves KMS próprias (US$ 1/mês cada), Control Tower e AWS Config.
 
 O que funciona hoje, tudo localmente:
 
-- Ingestão de 9 séries SGS e 4 indicadores Focus, desde 2000 (Focus desde 2010), e do PIB trimestral do IBGE (SIDRA 5932) por setor e componente da demanda, desde 1996
-- `dbt build`: 3 seeds, 19 modelos e 59 testes passando
+- Ingestão de 5 fontes (BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA e Ipeadata): 34 séries no
+  catálogo desde 2000, PIB trimestral por setor e componente desde 1996 e ~450 categorias do IPCA
+  e do IPCA-15 desde 2020
+- `dbt build`: 5 seeds, 23 modelos e 80 testes passando
 - Idempotência: uma segunda execução não cria versões duplicadas
-- Painel HTML com tendências, PIB, Focus e risco de recessão com faixas (`pulso atualizar`)
-- Testes unitários das fontes e da lógica incremental
+- Painel HTML com risco de recessão, PIB, atividade, inflação, CAGED, endividamento, situação dos
+  indicadores e Focus (`pulso atualizar`)
+- Docker e Airflow 3: a DAG semanal roda de ponta a ponta no `docker compose`
+- 50 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
 
 O Terraform e o workflow de deploy estão escritos e validados, mas não foram aplicados: a AWS é
 opcional. O que falta está no [roadmap](docs/roadmap.md).
 
 ## Fontes dos dados
 
-- [IBGE — SIDRA, tabela 5932](https://sidra.ibge.gov.br/tabela/5932) (Contas Nacionais Trimestrais)
 - [Banco Central — SGS](https://www3.bcb.gov.br/sgspub/) e
   [Expectativas de Mercado (Focus)](https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/aplicacao#!/recursos)
+- [IBGE — SIDRA](https://sidra.ibge.gov.br/): Contas Nacionais Trimestrais
+  ([5932](https://sidra.ibge.gov.br/tabela/5932)), PIM-PF, PMC, PMS, IPCA
+  ([7060](https://sidra.ibge.gov.br/tabela/7060)) e IPCA-15 ([7062](https://sidra.ibge.gov.br/tabela/7062))
+- [Ipeadata](https://www.ipeadata.gov.br/): Novo CAGED (Ministério do Trabalho e Emprego)
 - [CODACE/FGV IBRE](https://portalibre.fgv.br/codace): datação dos ciclos de negócios brasileiros
+
+O catálogo completo, com o código de cada série, está em [docs/fontes-e-series.md](docs/fontes-e-series.md).
 
 Os dados são públicos. Este projeto não é afiliado a nenhuma dessas instituições.
