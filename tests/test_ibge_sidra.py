@@ -84,3 +84,49 @@ def test_catalogos_do_ibge_sao_validos():
     assert series, "dim_serie deveria ter séries do SIDRA"
     # Todas precisam virar consultas válidas (formato tabela/variavel/classificacao/categoria).
     ibge_sidra.consultas_de_series([(s.codigo_origem, s.frequencia) for s in series])
+
+
+def test_consultas_de_series_aceita_segunda_classificacao_fixa():
+    consultas = ibge_sidra.consultas_de_series(
+        [
+            ("8688/7168/12355/106869/11046/56726", "M"),
+            ("5906/7168/11046/56726", "M"),
+        ]
+    )
+
+    assert [(c.tabela, c.categorias, c.filtro) for c in consultas] == [
+        ("5906", ("56726",), None),
+        ("8688", ("106869",), ("11046", "56726")),
+    ]
+    assert consultas[1].nome_arquivo == "t8688_c12355_v7168_c11046-56726"
+
+
+def test_buscar_inclui_o_filtro_na_url():
+    consulta = ibge_sidra.consultas_de_series([("8688/7168/12355/106869/11046/56726", "M")])[0]
+
+    class Sessao:
+        def get(self, url, timeout):
+            self.url = url
+
+            class Resposta:
+                def raise_for_status(self):
+                    pass
+
+                def json(self):
+                    return [{"cabecalho": True}]
+
+            return Resposta()
+
+    sessao = Sessao()
+    assert ibge_sidra.buscar(sessao, consulta) == []
+    assert sessao.url.endswith("/c12355/106869/c11046/56726")
+
+
+def test_consultas_de_series_rejeita_mesma_categoria_com_filtros_diferentes():
+    with pytest.raises(ValueError):
+        ibge_sidra.consultas_de_series(
+            [
+                ("8688/7168/12355/106869/11046/56726", "M"),
+                ("8688/7168/12355/106869/11046/56725", "M"),
+            ]
+        )

@@ -23,6 +23,7 @@
     --good: #0b7a1f;
     --critical: #c62f30;
     --warning: #9a6700;
+    --critical-fundo: rgba(198, 47, 48, 0.08);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -40,6 +41,7 @@
       --good: #0aac23;
       --critical: #eb6263;
       --warning: #fbb315;
+      --critical-fundo: rgba(235, 98, 99, 0.12);
     }
   }
   * { box-sizing: border-box; }
@@ -89,6 +91,54 @@
   @media (max-width: 860px) { .duas-colunas { grid-template-columns: 1fr; } }
   footer { color: var(--text-secondary); font-size: 13px; margin-top: 28px; }
   footer a { color: inherit; }
+  .rolagem { overflow-x: auto; }
+  table.atividade th, table.atividade td { white-space: nowrap; }
+  table.atividade thead th { text-align: right; }
+  table.atividade thead th:first-child { text-align: left; }
+  table.atividade tr.anos th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom-color: var(--grid); }
+  table.atividade .divisa { border-left: 1px solid var(--border); }
+  table.atividade tbody + tbody tr:first-child td { border-top: 1px solid var(--border); }
+  table.atividade td.neg { color: var(--critical); background: var(--critical-fundo); }
+  table.atividade td.sem { color: var(--text-secondary); }
+  table.atividade tr.principal td:first-child { font-weight: 600; }
+  table.atividade tr.sub td:first-child { padding-left: 28px; color: var(--text-secondary); }
+  table.atividade tr.sub td:first-child::before { content: "└ "; }
+  table.situacao tbody tr:not(.grupo) { cursor: default; }
+  table.situacao tbody tr:not(.grupo):hover td, table.situacao tbody tr:not(.grupo):focus td { background: var(--faixa); }
+  table.situacao tbody tr:focus { outline: none; }
+  table.atividade tbody tr:hover td:first-child, table.atividade tbody tr:focus td:first-child { background: var(--faixa); }
+  table.atividade tbody tr:focus { outline: none; }
+  table.atividade td[data-col]:hover { box-shadow: inset 0 0 0 1px var(--text-secondary); }
+  .dica .descricao { margin: 0 0 8px; font-size: 12px; }
+  .dica {
+    position: fixed; z-index: 10; width: 340px; pointer-events: none;
+    background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 10px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45;
+    visibility: hidden;
+  }
+  .dica.visivel { visibility: visible; }
+  .dica .titulo { font-weight: 600; font-size: 14px; }
+  .dica .meta { color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
+  .dica .destaque { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .dica dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0; }
+  .dica dt { color: var(--text-secondary); }
+  .dica dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .dica .mini { width: 100%; height: 116px; }
+  .dica .explica { color: var(--text-secondary); font-size: 12px; border-top: 1px solid var(--grid); padding-top: 8px; margin-top: 4px; }
+  .manchete { font-size: 17px; margin: 4px 0 8px; }
+  #infl-cards strong { font-weight: 600; }
+  .manchete .acima { color: var(--critical); font-weight: 600; }
+  .manchete .dentro { color: var(--good); font-weight: 600; }
+  .filtro-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--faixa); color: var(--text-primary); }
+  .filtro-chip button { font: inherit; font-size: 12px; color: var(--text-secondary); background: none;
+    border: 0; border-radius: 999px; padding: 2px 8px; cursor: pointer; }
+  .filtro-chip button:hover { color: var(--text-primary); background: var(--surface-1); }
+  .alterna { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .alterna button { font: inherit; font-size: 13px; color: var(--text-secondary); background: var(--surface-1);
+    border: 0; padding: 5px 12px; cursor: pointer; }
+  .alterna button[aria-pressed="true"] { background: var(--faixa); color: var(--text-primary); font-weight: 600; }
   .erro { padding: 16px; border: 1px solid var(--critical); border-radius: 8px; color: var(--critical); }
 </style>
 </head>
@@ -104,36 +154,45 @@
   <section>
     <h2>Risco de recessão</h2>
     <p class="nota">
-      Resumo dos indicadores <b>antecedentes</b>: juros, câmbio, crédito, expectativas do Focus e produção
-      industrial de bens de capital e de bens duráveis. Média móvel de 3 meses. As faixas cinzas são as
-      recessões datadas pelo CODACE/FGV.
+      Um termômetro que tenta avisar quando a economia brasileira está entrando em <b>recessão</b>, isto é, num
+      período em que a atividade encolhe por vários meses seguidos, como em 2008–09, 2014–16 e na pandemia.
+      Ele acompanha <span id="risco-n-sinais">9</span> <b>sinais antecedentes</b>: indicadores que costumam
+      virar <i>antes</i> do resto da economia. São eles os juros, o dólar, o crédito, o que os economistas
+      esperam no boletim Focus e a produção de máquinas e de bens caros, como carros e eletrodomésticos.
+      Quando empresas adiam investimentos e famílias adiam compras grandes, a desaceleração costuma vir depois.
     </p>
+    <p class="nota" id="risco-leitura" style="color:var(--text-primary)"></p>
     <div class="controles">
       <label for="sel-indice" class="nota" style="margin:0">Índice</label>
       <select id="sel-indice" style="min-width:0">
-        <option value="difusao">Difusão: % dos antecedentes piorando</option>
-        <option value="intensidade">Intensidade: piora média, em desvios padrão</option>
+        <option value="difusao">Quantos sinais estão piorando (%)</option>
+        <option value="intensidade">Quão forte é a piora (média dos sinais)</option>
       </select>
     </div>
     <div id="g-risco" class="grafico" role="img" aria-label="Índice de risco de recessão ao longo do tempo"></div>
 
-    <h3 style="font-size:16px;margin:20px 0 4px">Faixas de risco</h3>
+    <h3 style="font-size:16px;margin:20px 0 4px">Quando acender o alerta? As faixas de risco</h3>
     <p class="nota" id="faixas-nota"></p>
     <table>
-      <thead><tr><th>Faixa</th><th>Índice</th><th>Como o corte foi escolhido</th>
-        <th class="num">Meses de recessão nesta faixa ou acima</th><th class="num">Meses normais nesta faixa ou acima</th></tr></thead>
+      <thead><tr><th>Faixa</th><th>Valor da linha</th><th>Por que este corte</th>
+        <th class="num">Acertos: meses de recessão em que o alerta acendeu</th>
+        <th class="num">Alarmes falsos: meses normais em que acendeu</th></tr></thead>
       <tbody id="t-faixas"></tbody>
     </table>
 
-    <h3 style="font-size:16px;margin:20px 0 4px">O sinal funciona? Teste contra o CODACE</h3>
+    <h3 style="font-size:16px;margin:20px 0 4px">O termômetro funciona? Teste com as recessões de verdade</h3>
     <p class="nota">
-      AUC: a chance de um mês “positivo” ter índice mais alto que um mês “negativo”.
-      0,5 é jogar moeda; 1 é separação perfeita. Antes da recessão, “positivo” é um mês fora de recessão
-      seguido do início de uma dentro do horizonte. <span id="validacao-periodo"></span>
+      Para cada pergunta abaixo, separamos os meses do passado em “sim” e “não”. Por exemplo, para
+      “recessão começa em até 6 meses?”, um mês “sim” é um mês normal seguido de uma recessão em até 6 meses.
+      A <b>nota</b> (os estatísticos chamam de AUC) responde: sorteando um mês “sim” e um mês “não”, qual a
+      chance de o termômetro estar mais alto no mês “sim”? <b>0,5</b> é o mesmo que cara ou coroa, e
+      <b>1</b> é acertar sempre. A partir de 0,8 a nota já é boa. <span id="validacao-periodo"></span>
     </p>
+    <p class="nota" id="validacao-resumo" style="color:var(--text-primary)"></p>
     <table>
-      <thead><tr><th>Pergunta</th><th class="num">Meses positivos</th>
-        <th class="num">AUC difusão</th><th class="num">AUC intensidade</th><th>Leitura</th></tr></thead>
+      <thead><tr><th>Pergunta</th><th class="num">Meses “sim” no teste</th>
+        <th class="num">Nota: quantos sinais pioram</th><th class="num">Nota: quão forte é a piora</th>
+        <th>Leitura</th></tr></thead>
       <tbody id="t-validacao"></tbody>
     </table>
   </section>
@@ -161,12 +220,119 @@
   </section>
 
   <section>
+    <h2>Indicadores de atividade econômica</h2>
+    <p class="nota">
+      Variação (%) dos índices com ajuste sazonal. Nas colunas de mês, contra o mês anterior; nas de
+      trimestre, a média dos três meses contra a do trimestre anterior. Em vermelho, variação negativa;
+      “—” é dado ainda não divulgado. PIM, PMC e PMS são do IBGE; o IBC-Br e seus setores, do Banco Central.
+      <span id="atividade-nota"></span>
+    </p>
+    <div class="rolagem"><table class="atividade" id="t-atividade"></table></div>
+  </section>
+
+  <section>
+    <h2>Inflação: IPCA e IPCA-15</h2>
+    <p class="nota">
+      O IPCA é o índice oficial; o IPCA-15 é a prévia, com preços coletados de meados do mês anterior a meados do
+      mês de referência. Barras: variação no mês. Linha: acumulado no ano. A meta do Banco Central é medida no
+      acumulado em <b>12 meses</b>, que aparece na frase abaixo do seletor.
+    </p>
+    <div class="controles">
+      <label for="sel-infl-indice" class="nota" style="margin:0">Índice</label>
+      <select id="sel-infl-indice" style="min-width:0">
+        <option value="ipca15">IPCA-15 (prévia)</option>
+        <option value="ipca">IPCA (oficial)</option>
+      </select>
+      <label for="sel-infl-ano" class="nota" style="margin:0">Ano</label>
+      <select id="sel-infl-ano" style="min-width:0"></select>
+      <label for="sel-infl-mes" class="nota" style="margin:0">Mês</label>
+      <select id="sel-infl-mes" style="min-width:0"></select>
+      <span class="nota" style="margin:0">ou clique num mês do gráfico</span>
+    </div>
+    <p class="manchete" id="infl-manchete"></p>
+    <div id="g-inflacao" class="grafico" style="height:420px" role="img" aria-label="Inflação mensal e acumulada no ano"></div>
+
+    <h3 style="font-size:16px;margin:20px 0 4px" id="infl-titulo-pesou">O que pesou no bolso</h3>
+    <p class="nota">
+      <b>Impacto</b> = variação do preço × peso do item no orçamento das famílias: quantos pontos percentuais do índice
+      vieram de cada item. Um item caro que subiu pouco pode pesar mais que um barato que subiu muito.
+    </p>
+    <div class="validacao" id="infl-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px"></div>
+    <div class="duas-colunas" style="margin-top:8px">
+      <div>
+        <p class="nota" style="margin:6px 0 4px"><b>Impacto por grupo</b> (p.p.<span id="infl-grupos-periodo"></span>).
+          Clique num grupo para ver os itens dele.</p>
+        <div id="infl-filtro" class="nota" style="margin:0 0 4px;min-height:28px"></div>
+        <div id="g-infl-grupos" class="grafico" style="height:340px" role="img" aria-label="Impacto de cada grupo no índice"></div>
+      </div>
+      <div>
+        <div class="controles" style="justify-content:space-between">
+          <span class="nota" style="margin:0"><b id="infl-tit-pesaram">Itens que mais pesaram</b></span>
+          <span class="alterna" role="group" aria-label="Período">
+            <button type="button" data-periodo="mes" aria-pressed="true">No mês</button>
+            <button type="button" data-periodo="12m" aria-pressed="false">Em 12 meses</button>
+          </span>
+        </div>
+        <table><thead><tr><th>Item</th><th>Grupo</th><th class="num">Variação</th><th class="num">Peso</th><th class="num">Impacto</th></tr></thead>
+          <tbody id="t-infl-pesaram"></tbody></table>
+        <p class="nota" style="margin:14px 0 4px"><b id="infl-tit-aliviaram">Itens que mais aliviaram</b></p>
+        <table><thead><tr><th>Item</th><th>Grupo</th><th class="num">Variação</th><th class="num">Peso</th><th class="num">Impacto</th></tr></thead>
+          <tbody id="t-infl-aliviaram"></tbody></table>
+        <p class="nota" style="margin-top:8px" id="infl-nota-12m"></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Mercado de trabalho formal (Novo CAGED)</h2>
+    <p class="nota">
+      Empregos com carteira assinada, do Ministério do Trabalho (via Ipeadata). <b>Saldo</b> = admissões
+      menos desligamentos. Os números não têm ajuste sazonal (dezembro, por exemplo, é sempre negativo), por
+      isso a comparação é com o mesmo mês do ano anterior e com o acumulado em 12 meses. Inclui as declarações
+      entregues fora do prazo, o que revisa os meses recentes. <span id="caged-periodo"></span>
+    </p>
+    <div class="validacao" id="caged-numeros" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px"></div>
+    <div class="duas-colunas" style="grid-template-columns:1fr 1fr">
+      <div>
+        <p class="nota" style="margin:6px 0 4px"><b>Admissões e desligamentos</b> por mês</p>
+        <div id="g-caged-fluxos" class="grafico" role="img" aria-label="Admissões e desligamentos por mês"></div>
+      </div>
+      <div>
+        <p class="nota" style="margin:6px 0 4px"><b>Saldo</b> por mês, em vermelho quando negativo</p>
+        <div id="g-caged-saldo" class="grafico" role="img" aria-label="Saldo de empregos formais por mês"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Endividamento das famílias</h2>
+    <p class="nota">
+      Dívidas das famílias com bancos e financeiras (Sistema Financeiro Nacional), em relação à renda
+      disponível delas. <b>Endividamento</b>: saldo das dívidas sobre a renda dos últimos 12 meses.
+      <b>Comprometimento</b>: quanto da renda do mês vai para as parcelas (juros mais amortização), com
+      ajuste sazonal. “Sem habitacional” tira o financiamento imobiliário, de prazo longo e juro baixo.
+      Banco Central, com cerca de dois meses de defasagem. <span id="divida-periodo"></span>
+    </p>
+    <div class="validacao" id="divida-numeros" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px"></div>
+    <div class="duas-colunas" style="grid-template-columns:1fr 1fr">
+      <div>
+        <p class="nota" style="margin:6px 0 4px"><b>Endividamento</b> (% da renda de 12 meses)</p>
+        <div id="g-endividamento" class="grafico" role="img" aria-label="Endividamento das famílias ao longo do tempo"></div>
+      </div>
+      <div>
+        <p class="nota" style="margin:6px 0 4px"><b>Comprometimento de renda</b> (% da renda do mês): juros + amortização</p>
+        <div id="g-comprometimento" class="grafico" role="img" aria-label="Comprometimento de renda das famílias, juros e amortização"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <h2>Situação atual de cada indicador</h2>
     <p class="nota">
       Direção da média móvel de 3 períodos, padronizada pela própria volatilidade histórica da série.
       “Avaliação” considera se subir é bom ou ruim para a economia (ex.: desemprego subindo = piorando).
     </p>
-    <table>
+    <table class="situacao">
       <thead><tr><th>Indicador</th><th>Período</th><th class="num">Valor</th><th>Direção</th><th>Avaliação</th></tr></thead>
       <tbody id="t-situacao"></tbody>
     </table>
@@ -196,11 +362,17 @@
     <span id="rodape"></span><br>
     Fontes: <a href="https://www3.bcb.gov.br/sgspub/">BCB/SGS</a>,
     <a href="https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/aplicacao#!/recursos">BCB/Focus</a>,
-    <a href="https://sidra.ibge.gov.br/tabela/5932">IBGE/SIDRA (Contas Nacionais Trimestrais)</a>,
+    IBGE/SIDRA: <a href="https://sidra.ibge.gov.br/tabela/5932">Contas Nacionais Trimestrais</a>,
+    <a href="https://sidra.ibge.gov.br/pesquisa/pim-pf-brasil/tabelas">PIM-PF</a>,
+    <a href="https://sidra.ibge.gov.br/pesquisa/pmc/tabelas">PMC</a>,
+    <a href="https://sidra.ibge.gov.br/pesquisa/pms/tabelas">PMS</a>,
+    <a href="https://sidra.ibge.gov.br/tabela/7060">IPCA</a>, <a href="https://sidra.ibge.gov.br/tabela/7062">IPCA-15</a>;
+    <a href="https://www.ipeadata.gov.br/">Ipeadata</a> (Novo CAGED/MTE),
     <a href="https://portalibre.fgv.br/codace">CODACE/FGV IBRE</a>.
     Indicador descritivo, não é previsão nem recomendação.
   </footer>
 </main>
+<div class="dica" id="dica" role="tooltip" aria-hidden="true"></div>
 
 <script>
 const D = /*__DADOS__*/null;
@@ -273,9 +445,23 @@ function linha(nome, dados, corLinha, t, rotulo = nome) {
   };
 }
 
+// Datas dos eixos em português (o padrão do ECharts é inglês: "Sep", "May"...). O que não
+// estiver aqui vem do inglês, mas o painel não usa os demais textos do ECharts.
+if (typeof echarts !== "undefined") echarts.registerLocale("PT-BR", {
+  time: {
+    month: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+      "setembro", "outubro", "novembro", "dezembro"],
+    monthAbbr: MESES,
+    dayOfWeek: ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
+    dayOfWeekAbbr: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"],
+  },
+  legend: { selector: { all: "Todos", inverse: "Inverter" } },
+});
+const OPCOES_GRAFICO = { renderer: "svg", locale: "PT-BR" };
+
 const graficos = {};
 function grafico(id) {
-  if (!graficos[id]) graficos[id] = echarts.init(document.getElementById(id), null, { renderer: "svg" });
+  if (!graficos[id]) graficos[id] = echarts.init(document.getElementById(id), null, OPCOES_GRAFICO);
   return graficos[id];
 }
 
@@ -288,8 +474,8 @@ function renderTiles() {
   };
   const pib = focus("PIB Total"), selic = focus("Selic"), ipca = focus("IPCA");
   const tiles = [
-    { rotulo: "Risco de recessão (difusão, 3 meses)", valor: pct(ult.indice_difusao_mm3),
-      sub: `Faixa ${FAIXAS[faixaDe(ult.indice_difusao_mm3, "difusao")] ?? "–"} · ${ult.indicadores_piorando} de ${ult.indicadores_avaliados} antecedentes piorando em ${mesAno(ult.periodo)}` },
+    { rotulo: "Risco de recessão (sinais piorando, média 3 meses)", valor: pct(ult.indice_difusao_mm3),
+      sub: `Faixa ${FAIXAS[faixaDe(ult.indice_difusao_mm3, "difusao")] ?? "–"} · ${ult.indicadores_piorando} de ${ult.indicadores_avaliados} sinais antecedentes piorando em ${mesAno(ult.periodo)}` },
     pibTotal.length && { rotulo: `PIB do ${trimestre(pibTotal.at(-1).periodo)} (IBGE)`, valor: pctSinal(pibTotal.at(-1).var_tri_anterior),
       sub: `contra o trimestre anterior; ${pctSinal(pibTotal.at(-1).var_ano_anterior)} contra um ano antes` },
     pib && { rotulo: `PIB esperado para ${pib.ano_referencia}`, valor: num(pib.mediana, 2) + "%",
@@ -327,6 +513,21 @@ function renderValidacao() {
       <td class="num">${d?.meses_positivos ?? "–"} <span class="nota">(${d?.recessoes_cobertas ?? 0} recessões)</span></td>
       <td class="num">${auc(d?.auc)}</td><td class="num">${auc(i?.auc)}</td><td>${leitura(melhor)}</td></tr>`;
   }).join("");
+  // Resumo em uma frase: em que perguntas o termômetro vai bem e em quais é quase sorte.
+  const nota = (h) => Math.max(por("difusao", h)?.auc ?? 0, por("intensidade", h)?.auc ?? 0);
+  const fortes = horizontes.filter((h) => nota(h) >= 0.8), fracos = horizontes.filter((h) => nota(h) < 0.65);
+  const lista = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " ou " + xs.at(-1) : xs[0];
+  const prazo = (hs) => {
+    const partes = hs.includes(0) ? ["a recessão já começou"] : [];
+    const futuros = hs.filter((h) => h > 0);
+    if (futuros.length) partes.push(`ela vem nos próximos ${lista(futuros)} meses`);
+    return partes;
+  };
+  document.getElementById("validacao-resumo").innerHTML =
+    (fortes.length ? `<b>Em resumo:</b> o termômetro é bom para dizer se ${lista(prazo(fortes))}. ` : "") +
+    (fracos.length ? `Para dizer se ${lista(prazo(fracos))}, ele acerta pouco mais que cara ou coroa. ` : "") +
+    (fortes.includes(0) && fracos.length
+      ? "Ou seja: é mais um sinal de <b>confirmação</b> do que uma bola de cristal." : "");
   const v = D.validacao[0];
   if (v) document.getElementById("validacao-periodo").textContent =
     `Período testado: ${mesAno(v.primeiro_mes)} a ${mesAno(v.ultimo_mes)} (até onde o CODACE já datou os ciclos).`;
@@ -350,37 +551,72 @@ function renderFaixas() {
     const f = faixas[indice];
     if (!f) continue;
     const fmt = INDICES[indice].fmtCorte;
-    const nome = indice === "difusao" ? "Difusão" : "Intensidade";
+    const nome = indice === "difusao" ? "Sinais piorando" : "Força da piora";
     linhas.push(`<tr><td>${FAIXAS.alto}</td><td class="nowrap">${nome} ≥ ${fmt(f.corte_alto)}</td>
-      <td>Ponto ótimo de Youden na curva ROC (J = ${num(f.youden_j, 2)})</td>
+      <td>O ponto que melhor equilibra pegar recessões e evitar alarme falso
+        <span class="nota">(índice J de Youden = ${num(f.youden_j, 2)})</span></td>
       <td class="num">${pct(100 * f.sensibilidade_alto)}</td><td class="num">${pct(100 * f.falso_alarme_alto)}</td></tr>`);
     linhas.push(`<tr><td>${FAIXAS.atencao}</td><td class="nowrap">${nome} ≥ ${fmt(f.corte_atencao)}</td>
-      <td>Maior corte que ainda pega ${pct(100 * f.sensibilidade_atencao)} dos meses de recessão</td>
+      <td>O valor mais alto que ainda acende em ${pct(100 * f.sensibilidade_atencao)} dos meses de recessão</td>
       <td class="num">${pct(100 * f.sensibilidade_atencao)}</td><td class="num">${pct(100 * f.falso_alarme_atencao)}</td></tr>`);
-    linhas.push(`<tr><td>${FAIXAS.baixo}</td><td class="nowrap">${nome} &lt; ${fmt(f.corte_atencao)}</td><td>Abaixo da atenção</td>
+    linhas.push(`<tr><td>${FAIXAS.baixo}</td><td class="nowrap">${nome} &lt; ${fmt(f.corte_atencao)}</td><td>Quadro normal</td>
       <td class="num">–</td><td class="num">–</td></tr>`);
   }
   document.getElementById("t-faixas").innerHTML = linhas.join("");
   const d = faixas.difusao;
   if (d) document.getElementById("faixas-nota").textContent =
-    `Cortes tirados da curva ROC de "está em recessão agora?", sobre ${d.meses_recessao} meses de recessão e ` +
-    `${d.meses_normais} meses normais. Na difusão, qualquer corte entre ${num(d.corte_equivalente_min, 1)}% e ` +
-    `${num(d.corte_equivalente_max, 1)}% separa praticamente igual (J a até 0,02 do máximo): o número exato importa ` +
-    `menos que a faixa. Os cortes descrevem o passado (3 recessões) e não garantem o futuro.`;
+    `As linhas tracejadas do gráfico vêm do histórico: olhamos ${d.meses_recessao} meses de recessão e ` +
+    `${d.meses_normais} meses normais e procuramos os valores que melhor separam os dois. Acima da linha ` +
+    `vermelha (alto), o quadro se parece com o de recessões passadas. Entre a amarela e a vermelha ` +
+    `(atenção), vale acompanhar de perto. Abaixo da amarela, o quadro é normal. O número exato não é ` +
+    `mágico: na contagem de sinais, qualquer corte entre ${num(d.corte_equivalente_min, 1)}% e ` +
+    `${num(d.corte_equivalente_max, 1)}% daria praticamente o mesmo resultado. E como o histórico tem ` +
+    `poucas recessões, as faixas descrevem o passado e não garantem o futuro.`;
 }
 
 // ---------- risco ----------
 const INDICES = {
-  difusao: { nome: "Difusão (média 3 meses)", col: "indice_difusao_mm3", fmt: pct,
+  difusao: { nome: "Sinais piorando (média 3 meses)", col: "indice_difusao_mm3", fmt: pct,
     fmtCorte: (v) => num(v, 1) + "%",
     eixo: { scale: false, min: 0, max: 100, formatter: "{value}%" } },
-  intensidade: { nome: "Intensidade (média 3 meses)", col: "indice_intensidade_mm3",
+  intensidade: { nome: "Força da piora (média 3 meses)", col: "indice_intensidade_mm3",
     fmt: (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), 2) + " dp"),
     fmtCorte: (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), 2) + " dp",
     eixo: { scale: true, formatter: (v) => num(v, 1) } },
 };
+// Leitura em linguagem simples do índice escolhido e do mês mais recente.
+function renderLeituraRisco(indice) {
+  const ult = D.risco[D.risco.length - 1];
+  const nomes = D.risco_sinais.filter((s) => s.avaliacao === "piorando")
+    .map((s) => series[s.serie_id]?.nome.replace(/ \((mediana|dessaz\.)\)$/, "") ?? s.serie_id);
+  const faixa = faixaDe(ult.indice_difusao_mm3, "difusao");
+  const comoLer = indice === "difusao"
+    ? "<b>Como ler:</b> a linha azul mostra que parte dos sinais está piorando. 0% quer dizer que nenhum " +
+      "está piorando, e 100% que todos estão. Para não reagir a um mês isolado, usamos a média dos " +
+      "últimos 3 meses."
+    : "<b>Como ler:</b> aqui não importa só <i>quantos</i> sinais pioram, mas <i>quanto</i> pioram. " +
+      "Zero é o ritmo normal. Acima de zero, os sinais estão piorando mais que o habitual. A unidade " +
+      "“dp” (desvio padrão) é o tamanho de uma oscilação típica: +1 dp é uma piora do tamanho típico, " +
+      "e +2 dp uma piora forte. Também é média de 3 meses.";
+  document.getElementById("risco-leitura").innerHTML =
+    `${comoLer} As faixas cinzas marcam as recessões oficiais, datadas pelo comitê CODACE da FGV. ` +
+    `Repare que a linha costuma subir perto delas.<br><br>` +
+    `<b>Hoje (${mesAno(ult.periodo)}):</b> ${pct(ult.indice_difusao_mm3)} dos sinais piorando na média de ` +
+    `3 meses, na faixa ${FAIXAS[faixa] ?? "–"}. ` +
+    (nomes.length
+      ? `Só no último mês, ${nomes.length} dos ${ult.indicadores_avaliados} sinais que já têm dado para ` +
+        `${mesAno(ult.periodo)} pioraram: ${nomes.join("; ")}.`
+      : `No último mês, nenhum dos ${ult.indicadores_avaliados} sinais que já têm dado piorou.`) +
+    (ult.indicadores_avaliados < D.series.filter((s) => s.tipo_indicador === "antecedente").length
+      ? " Os demais são divulgados com atraso e entram quando saírem." : "");
+}
+
 function renderRisco(t) {
-  const ind = INDICES[document.getElementById("sel-indice").value];
+  const indice = document.getElementById("sel-indice").value;
+  renderLeituraRisco(indice);
+  document.getElementById("risco-n-sinais").textContent =
+    D.series.filter((s) => s.tipo_indicador === "antecedente").length;
+  const ind = INDICES[indice];
   const porData = Object.fromEntries(D.risco.map((r) => [r.periodo, r]));
   const opt = base(t);
   opt.yAxis = { ...opt.yAxis, scale: ind.eixo.scale, min: ind.eixo.min, max: ind.eixo.max,
@@ -389,10 +625,10 @@ function renderRisco(t) {
     const r = porData[ps[0].value[0]];
     if (!r) return "";
     return `<b>${mesAno(r.periodo)}</b>${r.em_recessao ? ' · <span style="color:' + t.texto2 + '">recessão (CODACE)</span>' : ""}<br>
-      Difusão (3 meses): <b>${pct(r.indice_difusao_mm3)}</b><br>
-      Intensidade (3 meses): <b>${INDICES.intensidade.fmt(r.indice_intensidade_mm3)}</b><br>
-      No mês: ${r.indicadores_piorando} de ${r.indicadores_avaliados} antecedentes piorando<br>
-      Faixa (difusão): ${FAIXAS[faixaDe(r.indice_difusao_mm3, "difusao")] ?? "–"}`;
+      Sinais piorando (média 3 meses): <b>${pct(r.indice_difusao_mm3)}</b><br>
+      Força da piora (média 3 meses): <b>${INDICES.intensidade.fmt(r.indice_intensidade_mm3)}</b><br>
+      Só neste mês: ${r.indicadores_piorando} de ${r.indicadores_avaliados} sinais piorando<br>
+      Faixa: ${FAIXAS[faixaDe(r.indice_difusao_mm3, "difusao")] ?? "–"}`;
   };
   const s = linha(ind.nome, D.risco.map((r) => [r.periodo, r[ind.col]]), t.s1, t,
     ind.fmt(D.risco[D.risco.length - 1][ind.col]));
@@ -503,6 +739,136 @@ function renderPibHistorico(t) {
   grafico("g-pib-historico").setOption(opt, true);
 }
 
+// ---------- indicadores de atividade ----------
+// Colunas como nas tabelas de conjuntura: os 4 trimestres anteriores ao último trimestre
+// completo, os meses dele, o próprio trimestre e os meses já divulgados do trimestre em curso.
+const isoMes = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-01`;
+const somaMeses = (dt, n) => new Date(dt.getFullYear(), dt.getMonth() + n, 1);
+
+function colunasAtividade() {
+  const meses = D.atividade.filter((a) => a.frequencia === "M").map((a) => a.periodo).sort();
+  if (!meses.length) return [];
+  const ultimo = paraData(meses[meses.length - 1]);
+  let tri = new Date(ultimo.getFullYear(), Math.floor(ultimo.getMonth() / 3) * 3, 1);
+  if (ultimo.getMonth() % 3 !== 2) tri = somaMeses(tri, -3);  // trimestre em curso ainda incompleto
+  const cols = [];
+  for (let k = 4; k >= 1; k--) cols.push({ freq: "T", data: somaMeses(tri, -3 * k) });
+  for (let k = 0; k < 3; k++) cols.push({ freq: "M", data: somaMeses(tri, k) });
+  cols.push({ freq: "T", data: tri });
+  for (let m = somaMeses(tri, 3); m <= ultimo; m = somaMeses(m, 1)) cols.push({ freq: "M", data: m });
+  return cols.map((c) => ({
+    ...c, periodo: isoMes(c.data), ano: c.data.getFullYear(),
+    rotulo: c.freq === "T" ? `${Math.floor(c.data.getMonth() / 3) + 1}T`
+      : MESES[c.data.getMonth()][0].toUpperCase() + MESES[c.data.getMonth()].slice(1),
+  }));
+}
+
+function renderAtividade() {
+  const cols = colunasAtividade();
+  const tabela = document.getElementById("t-atividade");
+  if (!cols.length) { tabela.innerHTML = '<tbody><tr><td class="nota">Sem dados.</td></tr></tbody>'; return; }
+  const valores = Object.fromEntries(D.atividade.map((a) => [`${a.serie_id}|${a.frequencia}|${a.periodo}`, a.variacao_pct]));
+  const divisa = (i) => (i === 0 || cols[i].ano !== cols[i - 1].ano ? " divisa" : "");
+
+  const anos = [];
+  cols.forEach((c) => (anos.length && anos[anos.length - 1].ano === c.ano ? anos[anos.length - 1].n++ : anos.push({ ano: c.ano, n: 1 })));
+  const cabecalho = `<thead>
+    <tr class="anos"><th rowspan="2" style="vertical-align:bottom">Indicador</th>
+      ${anos.map((a) => `<th colspan="${a.n}" class="divisa">${a.ano}</th>`).join("")}</tr>
+    <tr>${cols.map((c, i) => `<th class="num${divisa(i)}">${c.rotulo}</th>`).join("")}</tr>
+  </thead>`;
+
+  const blocos = [];
+  for (const l of D.atividade_linhas) {
+    if (!blocos.length || blocos[blocos.length - 1].bloco !== l.bloco) blocos.push({ bloco: l.bloco, linhas: [] });
+    blocos[blocos.length - 1].linhas.push(l);
+  }
+  const corpo = blocos.map((b) => `<tbody>${b.linhas.map((l) => {
+    const celulas = cols.map((c, i) => {
+      const v = valores[`${l.serie_id}|${c.freq}|${c.periodo}`];
+      if (v == null) return `<td class="num sem${divisa(i)}" data-col="${i}">—</td>`;
+      return `<td class="num${v < 0 ? " neg" : ""}${divisa(i)}" data-col="${i}">${num(v, 1)}</td>`;
+    }).join("");
+    return `<tr tabindex="0" data-serie="${l.serie_id}" class="${l.subitem ? "sub" : "principal"}"><td>${l.rotulo}</td>${celulas}</tr>`;
+  }).join("")}</tbody>`).join("");
+  tabela.innerHTML = cabecalho + corpo;
+
+  const linhas = Object.fromEntries(D.atividade_linhas.map((l) => [l.serie_id, l]));
+  ligarDica(tabela, (tr, td) => {
+    const l = linhas[tr.dataset.serie];
+    if (!l) return null;
+    const col = td && td.dataset.col != null ? cols[Number(td.dataset.col)] : null;
+    return {
+      chave: `${l.serie_id}|${col ? col.freq + col.periodo : ""}`,
+      html: conteudoDicaAtividade(l, col, valores),
+      desenhar: () => desenharBarrasAtividade(l, col),
+    };
+  });
+}
+
+// Tooltip da tabela de atividade: o que é o indicador, os últimos números e um gráfico de
+// barras das variações. Com o mouse sobre uma célula, aquele período fica em destaque.
+const descricaoPeriodo = (freq, periodo) => freq === "T" ? `${trimestre(periodo)} contra o trimestre anterior`
+  : `${mesAno(periodo)} contra o mês anterior`;
+const variacoesDe = (serieId, freq) => D.atividade.filter((a) => a.serie_id === serieId && a.frequencia === freq);
+
+function conteudoDicaAtividade(l, col, valores) {
+  const meta = series[l.serie_id];
+  const mensais = variacoesDe(l.serie_id, "M"), trimestrais = variacoesDe(l.serie_id, "T");
+  const ultM = mensais.at(-1), ultT = trimestrais.at(-1);
+  const doze = mensais.slice(-12);
+  const altas = doze.filter((a) => a.variacao_pct > 0).length;
+  const nivel = (porSerie[l.serie_id] || []).at(-1);
+  const foco = col ? { freq: col.freq, periodo: col.periodo, v: valores[`${l.serie_id}|${col.freq}|${col.periodo}`] }
+    : ultM ? { freq: "M", periodo: ultM.periodo, v: ultM.variacao_pct } : null;
+  const corFoco = foco?.v < 0 ? "var(--critical)" : "var(--text-primary)";
+  return `
+    <div class="titulo">${l.subitem ? "IBC-Br · " : ""}${l.rotulo}</div>
+    <div class="meta">${FONTES[meta.fonte] ?? meta.fonte} · índice com ajuste sazonal</div>
+    <p class="descricao">${l.explicacao ?? ""}</p>
+    ${foco ? `<div class="destaque" style="color:${corFoco}">${foco.v == null ? "—" : pctSinal(foco.v)}</div>
+      <div class="meta" style="margin:0">${descricaoPeriodo(foco.freq, foco.periodo)}${foco.v == null ? " (ainda não divulgado)" : ""}</div>` : ""}
+    <dl>
+      <dt>Último mês (${ultM ? mesAno(ultM.periodo) : "–"})</dt><dd>${ultM ? pctSinal(ultM.variacao_pct) : "–"}</dd>
+      <dt>Último trimestre (${ultT ? trimestre(ultT.periodo) : "–"})</dt><dd>${ultT ? pctSinal(ultT.variacao_pct) : "–"}</dd>
+      <dt>Meses em alta (últimos ${doze.length})</dt><dd>${doze.length ? `${altas} de ${doze.length}` : "–"}</dd>
+      <dt>Nível do índice (${nivel ? mesAno(nivel.periodo) : "–"})</dt><dd>${nivel ? num(nivel.valor, 1) : "–"}</dd>
+    </dl>
+    <div class="mini" id="dica-grafico" role="img" aria-label="Variações recentes"></div>`;
+}
+
+function desenharBarrasAtividade(l, col) {
+  const t = tema();
+  const freq = col?.freq ?? "M";
+  const pts = variacoesDe(l.serie_id, freq).slice(freq === "M" ? -13 : -8);
+  const el = document.getElementById("dica-grafico");
+  echarts.getInstanceByDom(el)?.dispose();
+  const g = echarts.init(el, null, OPCOES_GRAFICO);
+  const rot = (p) => (freq === "T" ? trimestre(p) : mesAno(p));
+  g.setOption({
+    animation: false, backgroundColor: "transparent",
+    title: { text: freq === "M" ? "Variação mensal (%)" : "Variação trimestral (%)", left: 0, top: 0,
+      textStyle: { color: t.texto2, fontSize: 11, fontWeight: "normal" } },
+    grid: { left: 4, right: 4, top: 22, bottom: 20, containLabel: false },
+    xAxis: { type: "category", data: pts.map((p) => p.periodo),
+      axisLine: { lineStyle: { color: t.borda } }, axisTick: { show: false },
+      axisLabel: { color: t.texto2, fontSize: 10, interval: (idx) => idx === 0 || idx === pts.length - 1,
+        alignMinLabel: "left", alignMaxLabel: "right", formatter: rot } },
+    yAxis: { type: "value", show: false },
+    series: [{
+      type: "bar", barCategoryGap: "25%",
+      data: pts.map((p) => ({
+        value: p.variacao_pct,
+        itemStyle: {
+          color: p.variacao_pct < 0 ? t.alerta : t.s1,
+          opacity: !col || p.periodo === col.periodo ? 1 : 0.35,
+          borderRadius: p.variacao_pct >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2],
+        },
+      })),
+    }],
+  });
+}
+
 // ---------- tabela de situação ----------
 const ORDEM_TIPO = ["antecedente", "coincidente", "defasado"];
 const TITULO_TIPO = { antecedente: "Antecedentes: mudam antes da economia",
@@ -523,12 +889,552 @@ function renderSituacao() {
     linhas.push(`<tr class="grupo"><td colspan="5">${TITULO_TIPO[tipo]}</td></tr>`);
     for (const s of doTipo) {
       const meta = series[s.serie_id];
-      linhas.push(`<tr><td>${meta.nome}</td><td>${mesAno(s.periodo)}</td>
+      linhas.push(`<tr tabindex="0" data-serie="${s.serie_id}"><td>${meta.nome}</td><td>${mesAno(s.periodo)}</td>
         <td class="num">${fmtValor(s.valor, meta.unidade)}</td>
         <td>${SETA[s.direcao] ?? "–"}</td><td>${AVALIACAO[s.avaliacao] ?? "–"}</td></tr>`);
     }
   }
-  document.getElementById("t-situacao").innerHTML = linhas.join("");
+  const corpo = document.getElementById("t-situacao");
+  corpo.innerHTML = linhas.join("");
+  const porId = Object.fromEntries(D.situacao.map((s) => [s.serie_id, s]));
+  ligarDica(corpo, (tr) => {
+    const s = porId[tr.dataset.serie];
+    return s && { chave: s.serie_id, html: conteudoDica(s), desenhar: () => desenharMini(s) };
+  });
+}
+
+// ---------- tooltip da situação (cartão com detalhes e minigráfico) ----------
+const FONTES = { bcb_sgs: "BCB/SGS", bcb_focus: "BCB/Focus", ibge_sidra: "IBGE/SIDRA", ipeadata: "Ipeadata" };
+const ROTULO_AVALIACAO = { melhorando: "melhorando", piorando: "piorando", estavel: "estável" };
+const PILAR = { juros: "juros", externo: "setor externo", credito: "crédito", atividade: "atividade",
+  inflacao: "inflação", emprego: "emprego" };
+const sinal = (v, casas) => {
+  const r = Number(v.toFixed(casas));  // sem sinal quando arredonda para zero ("0,00", não "−0,00")
+  return (r > 0 ? "+" : r < 0 ? "−" : "") + num(Math.abs(v), casas);
+};
+const fmtDelta = (v, unidade) => {
+  if (v == null) return "–";
+  if (unidade === "R$/US$") return (v < 0 ? "−" : "+") + "R$ " + num(Math.abs(v), 2);
+  if (unidade === "R$ milhões") return sinal(v, 0) + " mi";
+  if (unidade && unidade.startsWith("%")) return sinal(v, 2) + " p.p.";
+  return sinal(v, casasPorUnidade(unidade));
+};
+const periodoTexto = (iso, freq) => (freq === "T" ? trimestre(iso) : mesAno(iso));
+
+function conteudoDica(s) {
+  const meta = series[s.serie_id];
+  const pts = porSerie[s.serie_id] || [];
+  const i = pts.findIndex((p) => p.periodo === s.periodo);
+  const anterior = i > 0 ? pts[i - 1] : null;
+  const umAno = i >= 0 ? pts.find((p) => p.periodo === isoMes(somaMeses(paraData(s.periodo), -12))) : null;
+  const bom = meta.polaridade > 0 ? "subir é bom" : "subir é ruim";
+  const z = s.variacao_padronizada;
+  const explica = z == null ? "" :
+    `A média móvel de 3 períodos ${z > 0 ? "subiu" : z < 0 ? "caiu" : "ficou igual"} ` +
+    `${fmtDelta(s.variacao, meta.unidade).replace(/^[+−]/, "")} em relação a 3 períodos antes, ` +
+    `o equivalente a ${num(Math.abs(z), 2)} desvio${Math.abs(z) >= 2 ? "s" : ""} padrão da própria série. ` +
+    `Como ${bom} para a economia, isso conta como <b>${ROTULO_AVALIACAO[s.avaliacao] ?? s.avaliacao}</b>.`;
+  return `
+    <div class="titulo">${meta.nome}</div>
+    <div class="meta">${FONTES[meta.fonte] ?? meta.fonte} · ${PILAR[meta.pilar] ?? meta.pilar} · ${meta.tipo_indicador}</div>
+    <p class="descricao">${meta.explicacao ?? ""}</p>
+    <div class="destaque">${fmtValor(s.valor, meta.unidade)}</div>
+    <div class="meta" style="margin:0">${periodoTexto(s.periodo, meta.frequencia)}${meta.frequencia === "D" || meta.frequencia === "S" ? " (média do mês)" : ""}</div>
+    <dl>
+      <dt>Contra o período anterior</dt><dd>${anterior ? fmtDelta(s.valor - anterior.valor, meta.unidade) : "–"}</dd>
+      <dt>Contra 12 meses antes</dt><dd>${umAno ? fmtDelta(s.valor - umAno.valor, meta.unidade) : "–"}</dd>
+      <dt>Média móvel (3)</dt><dd>${fmtValor(s.media_movel, meta.unidade)}</dd>
+      <dt>Variação padronizada</dt><dd>${z == null ? "–" : sinal(z, 2) + " dp"}</dd>
+      <dt>Direção</dt><dd>${SETA[s.direcao] ?? "–"}</dd>
+      <dt>Avaliação</dt><dd>${AVALIACAO[s.avaliacao] ?? "–"}</dd>
+    </dl>
+    <div class="mini" id="dica-grafico" role="img" aria-label="Últimos 24 períodos"></div>
+    <div class="explica">${explica}</div>`;
+}
+
+function desenharMini(s) {
+  const t = tema(), meta = series[s.serie_id];
+  const pts = (porSerie[s.serie_id] || []).filter((p) => p.periodo <= s.periodo).slice(-24);
+  const el = document.getElementById("dica-grafico");
+  echarts.getInstanceByDom(el)?.dispose();
+  const g = echarts.init(el, null, OPCOES_GRAFICO);
+  const fmt = (v) => fmtValor(v, meta.unidade);
+  g.setOption({
+    animation: false, backgroundColor: "transparent",
+    grid: { left: 4, right: 4, top: 18, bottom: 20, containLabel: false },
+    legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 2, icon: "roundRect",
+      textStyle: { color: t.texto2, fontSize: 11 }, data: ["Valor", "Média móvel (3)"] },
+    xAxis: { type: "category", data: pts.map((p) => p.periodo), boundaryGap: false,
+      axisLine: { lineStyle: { color: t.borda } }, axisTick: { show: false },
+      axisLabel: { color: t.texto2, fontSize: 10, interval: (idx) => idx === 0 || idx === pts.length - 1,
+        alignMinLabel: "left", alignMaxLabel: "right", formatter: (v) => mesAno(v) } },
+    yAxis: { type: "value", scale: true, show: false },
+    series: [
+      { name: "Valor", type: "line", data: pts.map((p) => p.valor), showSymbol: false,
+        lineStyle: { width: 1.5, color: t.s1 }, itemStyle: { color: t.s1 },
+        markPoint: { symbol: "circle", symbolSize: 6, label: { show: false },
+          data: [{ coord: [pts.length - 1, pts.at(-1)?.valor] }], itemStyle: { color: t.s1 } } },
+      { name: "Média móvel (3)", type: "line", data: pts.map((p) => p.media_movel), showSymbol: false,
+        lineStyle: { width: 1.5, color: t.s2 }, itemStyle: { color: t.s2 } },
+    ],
+  });
+}
+
+// Liga o cartão flutuante às linhas tr[data-serie] de um elemento. `gerar(tr, td)` devolve
+// { chave, html, desenhar } ou null; o cartão só é refeito quando a chave muda.
+function ligarDica(corpo, gerar) {
+  const dica = document.getElementById("dica");
+  let atual = null;
+  const posicionar = (x, y) => {
+    const m = 14, w = dica.offsetWidth, h = dica.offsetHeight;
+    let left = x + m, top = y + m;
+    if (left + w > window.innerWidth - 8) left = x - w - m;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+    dica.style.left = Math.max(8, left) + "px";
+    dica.style.top = top + "px";
+  };
+  const mostrar = (tr, td, x, y) => {
+    const c = gerar(tr, td);
+    if (!c) return;
+    if (atual !== c.chave) {
+      atual = c.chave;
+      dica.innerHTML = c.html;
+      c.desenhar();
+    }
+    dica.classList.add("visivel");
+    dica.setAttribute("aria-hidden", "false");
+    posicionar(x, y);
+  };
+  const esconder = () => {
+    atual = null;
+    dica.classList.remove("visivel");
+    dica.setAttribute("aria-hidden", "true");
+  };
+  corpo.addEventListener("mousemove", (e) => {
+    const tr = e.target.closest("tr[data-serie]");
+    tr ? mostrar(tr, e.target.closest("td"), e.clientX, e.clientY) : esconder();
+  });
+  corpo.addEventListener("mouseleave", esconder);
+  corpo.addEventListener("focusin", (e) => {
+    const tr = e.target.closest("tr[data-serie]");
+    if (!tr) return;
+    const r = tr.getBoundingClientRect();
+    mostrar(tr, null, r.left + 240, r.bottom - 6);
+  });
+  corpo.addEventListener("focusout", esconder);
+  document.addEventListener("keydown", (e) => e.key === "Escape" && esconder());
+  window.addEventListener("scroll", esconder, { passive: true });
+}
+
+// ---------- inflação (IPCA e IPCA-15) ----------
+// Estado da seção: índice, mês escolhido (no gráfico ou nos seletores), período das tabelas
+// (mês ou 12 meses) e grupo escolhido no gráfico de impacto. O gráfico do ano escolhe o mês
+// de tudo abaixo dele; o grupo escolhido filtra as tabelas e aparece no gráfico do ano.
+const NOME_INDICE = { ipca: "IPCA", ipca15: "IPCA-15" };
+const MES_MAIUSC = MESES.map((m) => m.toUpperCase());
+const inflGeral = {};
+(D.inflacao_geral || []).forEach((p) => (inflGeral[p.indice] ??= []).push(p));
+const ITENS = D.inflacao_itens || { categorias: {}, valores: {} };
+const metaDoAno = (ano) => {
+  const metas = D.metas_inflacao || [];
+  return metas.find((m) => m.ano === ano) ?? metas[metas.length - 1];
+};
+const pctCurto = (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+const pp = (v) => (v == null ? "–" : sinal(v, 2) + " p.p.");
+const infl = { indice: null, mes: null, periodo: "mes", grupo: null };
+
+// Grupos e subitens de um índice num mês, com os nomes de volta (ver compactar_itens_inflacao).
+function inflItens(indice, mes) {
+  return (ITENS.valores[indice]?.[mes] || []).map(([cat, vm, v12, peso, imp, imp12]) => {
+    const [codigo, nome, nivel, grupo] = ITENS.categorias[cat];
+    return { categoria: cat, codigo, nome, nivel, grupo, variacao_mensal: vm, variacao_12m: v12,
+      peso, impacto_pp: imp, impacto_12m_pp: imp12 };
+  });
+}
+const categoriaDoGrupo = (nome) =>
+  Object.keys(ITENS.categorias).find((c) => ITENS.categorias[c][2] === 1 && ITENS.categorias[c][1] === nome);
+
+function prepararInflacao() {
+  const selI = document.getElementById("sel-infl-indice");
+  const ultimo = (i) => inflGeral[i]?.at(-1)?.periodo ?? "";
+  // Começa pelo índice com o dado mais recente (o IPCA-15 sai antes do IPCA de cada mês).
+  selI.value = ultimo("ipca15") > ultimo("ipca") ? "ipca15" : "ipca";
+  infl.indice = selI.value;
+  infl.mes = ultimo(infl.indice);
+  selI.addEventListener("change", () => {
+    infl.indice = selI.value;
+    infl.mes = ultimo(infl.indice);
+    infl.grupo = null;
+    renderInflacaoTudo();
+  });
+  document.getElementById("sel-infl-ano").addEventListener("change", (e) => {
+    // Ao trocar de ano, fica no último mês divulgado daquele ano.
+    const doAno = (inflGeral[infl.indice] || []).filter((p) => p.periodo.startsWith(e.target.value));
+    escolherMes(doAno.at(-1).periodo);
+  });
+  document.getElementById("sel-infl-mes").addEventListener("change", (e) => escolherMes(e.target.value));
+  document.querySelectorAll(".alterna button").forEach((b) => b.addEventListener("click", () => {
+    infl.periodo = b.dataset.periodo;
+    document.querySelectorAll(".alterna button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    renderGruposInflacao(tema());
+  }));
+}
+
+function escolherMes(iso) {
+  if (!iso || iso === infl.mes) return;
+  infl.mes = iso;
+  renderInflacaoTudo();
+}
+
+function renderInflacaoTudo() { renderInflacao(tema()); renderInflacaoPesou(tema()); }
+
+function preencherSeletoresInflacao() {
+  const todos = inflGeral[infl.indice] || [];
+  const ano = infl.mes.slice(0, 4);
+  const anos = [...new Set(todos.map((p) => p.periodo.slice(0, 4)))].sort().reverse();
+  const selA = document.getElementById("sel-infl-ano"), selM = document.getElementById("sel-infl-mes");
+  selA.innerHTML = anos.map((a) => `<option${a === ano ? " selected" : ""}>${a}</option>`).join("");
+  selM.innerHTML = todos.filter((p) => p.periodo.startsWith(ano)).map((p) =>
+    `<option value="${p.periodo}"${p.periodo === infl.mes ? " selected" : ""}>${MESES[paraData(p.periodo).getMonth()]}</option>`).join("");
+}
+
+function renderInflacao(t) {
+  const todos = inflGeral[infl.indice] || [];
+  if (!todos.length) return;
+  preencherSeletoresInflacao();
+  const ano = Number(infl.mes.slice(0, 4));
+  const doAno = todos.filter((p) => p.periodo.startsWith(String(ano)));
+  const sel = doAno.find((p) => p.periodo === infl.mes) ?? doAno.at(-1);
+  const meta = metaDoAno(ano), teto = meta.meta + meta.tolerancia;
+  const doze = sel.variacao_12m;
+  const situacao = doze == null ? "" : doze > teto
+    ? ` · <span class="acima">acima do teto da meta (${pctCurto(teto)}) em 12 meses</span>`
+    : doze < meta.meta - meta.tolerancia ? ` · <span class="acima">abaixo do piso da meta em 12 meses</span>`
+    : ` · <span class="dentro">dentro do intervalo da meta em 12 meses</span>`;
+  document.getElementById("infl-manchete").innerHTML =
+    `${NOME_INDICE[infl.indice]} de ${mesAno(sel.periodo)}: <b>${num(sel.variacao_mensal, 2)}%</b> no mês, ` +
+    `<b>${num(sel.variacao_ano, 2)}%</b> no ano e <b>${num(doze, 2)}%</b> em 12 meses${situacao}.`;
+
+  const porMes = Object.fromEntries(doAno.map((p) => [paraData(p.periodo).getMonth(), p]));
+  const meses = [...Array(12).keys()];
+  const mesSel = paraData(sel.periodo).getMonth();
+  // Grupo escolhido no gráfico de impacto: a variação mensal dele entra como uma linha.
+  const catGrupo = infl.grupo && categoriaDoGrupo(infl.grupo);
+  const grupoNoMes = (m) => {
+    const p = porMes[m];
+    const linha = p && catGrupo && (ITENS.valores[infl.indice]?.[p.periodo] || []).find((x) => x[0] === catGrupo);
+    return linha ? linha[1] : null;
+  };
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: 70, top: 40, bottom: 8, containLabel: true };
+  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto },
+    data: ["Variação mensal", "Acumulado no ano", ...(catGrupo ? [`${infl.grupo} no mês`] : [])] };
+  opt.xAxis = {
+    type: "category", data: meses, axisTick: { show: false }, axisLine: { lineStyle: { color: t.borda } },
+    axisLabel: {
+      interval: 0,
+      formatter: (m) => `{${Number(m) === mesSel ? "sel" : "mes"}|${MES_MAIUSC[m]}}`,
+      rich: { mes: { color: t.texto2, fontSize: 11, fontWeight: 600 },
+        sel: { color: t.texto, fontSize: 11, fontWeight: 800 } },
+    },
+  };
+  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2, formatter: "{value}%" } };
+  opt.tooltip = { ...opt.tooltip, formatter: (ps) => {
+    const p = porMes[ps[0].dataIndex];
+    if (!p) return "";
+    const g = grupoNoMes(ps[0].dataIndex);
+    return `<b>${mesAno(p.periodo)}</b><br>No mês: <b>${num(p.variacao_mensal, 2)}%</b><br>` +
+      `No ano: ${num(p.variacao_ano, 2)}%<br>Em 12 meses: ${num(p.variacao_12m, 2)}%` +
+      (g == null ? "" : `<br>${infl.grupo} no mês: ${num(g, 2)}%`) +
+      `<br><span style="color:${t.texto2}">Clique para ver o que pesou neste mês</span>`;
+  } };
+  const mesmoValor = (m) => porMes[m] && Math.abs(porMes[m].variacao_ano - porMes[m].variacao_mensal) < 0.005;
+  const encostaNaLinha = (m) => { const d = porMes[m].variacao_ano - porMes[m].variacao_mensal;
+    return !mesmoValor(m) && d > -0.05 && d < 0.45; };
+  const corte = (y, cor, rotulo) => ({ yAxis: y, lineStyle: { color: cor, type: "dashed", width: 1.5 },
+    label: { formatter: rotulo, color: cor, fontSize: 11, fontWeight: 600, position: "end" } });
+  opt.series = [
+    { name: "Variação mensal", type: "bar", barMaxWidth: 34,
+      data: meses.map((m) => { const v = porMes[m]?.variacao_mensal;
+        if (v == null) return null;
+        // Valor sobre a barra (abaixo, quando negativa). Se o ponto do acumulado cai logo acima
+        // da barra, o rótulo vai para dentro dela para não ficar escondido sob a linha.
+        const dentro = v >= 0.5 && encostaNaLinha(m);
+        const sel = m === mesSel;
+        return { value: v,
+          itemStyle: { color: sel ? t.texto : t.s1, opacity: sel ? 0.95 : 0.8 },
+          label: { show: true, position: v < 0 ? "bottom" : dentro ? "insideTop" : "top", distance: 3,
+            fontSize: 11, fontWeight: sel ? 800 : 500,
+            color: v < 0 ? t.alerta : dentro ? (sel ? t.superficie : "#fff") : t.texto,
+            formatter: () => num(v, 2) + "%" } }; }),
+      markLine: { silent: true, symbol: "none", data: [
+        corte(meta.meta, t.texto2, `Meta\n${pctCurto(meta.meta)}`),
+        corte(teto, t.alerta, `Teto\n${pctCurto(teto)}`),
+      ] } },
+    { name: "Acumulado no ano", type: "line", data: meses.map((m) => porMes[m]?.variacao_ano ?? null),
+      connectNulls: false, symbol: "circle",
+      symbolSize: (v, p) => (p.dataIndex === mesSel ? 12 : 7),
+      lineStyle: { color: t.texto, width: 2.5 }, itemStyle: { color: t.superficie, borderColor: t.texto, borderWidth: 2 },
+      label: { show: true, position: "top", color: t.texto, fontSize: 11, fontWeight: 600,
+        // Quando o acumulado é igual ao mês (janeiro), o número já aparece na barra.
+        formatter: (p) => (p.value == null || mesmoValor(p.dataIndex) ? "" : num(p.value, 2) + "%") },
+      labelLayout: { hideOverlap: true } },
+    ...(catGrupo ? [{ name: `${infl.grupo} no mês`, type: "line", data: meses.map(grupoNoMes),
+      symbol: "diamond", symbolSize: 7, lineStyle: { color: t.s2, width: 1.5, type: "dashed" },
+      itemStyle: { color: t.s2 }, z: 3 }] : []),
+  ];
+  const g = grafico("g-inflacao");
+  g.setOption(opt, true);
+  // A coluna inteira de cada mês é clicável (barras como a de 0,06% são finas demais).
+  const zr = g.getZr();
+  zr.off("click");
+  zr.on("click", (e) => {
+    const m = g.convertFromPixel({ xAxisIndex: 0 }, e.offsetX);
+    if (Number.isInteger(m) && porMes[m]) escolherMes(porMes[m].periodo);
+  });
+  zr.off("mousemove");
+  zr.on("mousemove", (e) => {
+    const m = g.convertFromPixel({ xAxisIndex: 0 }, e.offsetX);
+    zr.setCursorStyle(Number.isInteger(m) && porMes[m] ? "pointer" : "default");
+  });
+}
+
+function renderInflacaoPesou(t) {
+  const itens = inflItens(infl.indice, infl.mes);
+  document.getElementById("infl-titulo-pesou").textContent =
+    `O que pesou no bolso: ${NOME_INDICE[infl.indice]} de ${mesAno(infl.mes)}`;
+  const grupos = itens.filter((x) => x.nivel === 1 && x.impacto_pp != null).sort((a, b) => b.impacto_pp - a.impacto_pp);
+  const subitens = itens.filter((x) => x.nivel === 4 && x.impacto_pp != null).sort((a, b) => b.impacto_pp - a.impacto_pp);
+  const g = grupos[0];
+  const cards = [
+    g && [`${sinal(g.variacao_mensal, 2)}%`, `<strong>${g.nome}</strong>, grupo de maior impacto no mês (${pp(g.impacto_pp)})`],
+    ...subitens.slice(0, 3).map((s) => [`${sinal(s.variacao_mensal, 1)}%`, `<strong>${s.nome}</strong> · ${pp(s.impacto_pp)} de impacto`]),
+  ].filter(Boolean);
+  document.getElementById("infl-cards").innerHTML = cards.map(([v, r]) =>
+    `<div><b style="color:var(--series-1)">${v}</b><br><span class="nota" style="color:var(--text-primary)">${r}</span></div>`).join("");
+  renderGruposInflacao(t);
+}
+
+// Barras de impacto por grupo, no mesmo período das tabelas (mês ou 12 meses). Clicar numa
+// barra (ou no nome do grupo) filtra as tabelas e desenha o grupo no gráfico do ano;
+// clicar de novo tira o filtro.
+function renderGruposInflacao(t) {
+  const doze = infl.periodo === "12m";
+  const col = doze ? "impacto_12m_pp" : "impacto_pp", colVar = doze ? "variacao_12m" : "variacao_mensal";
+  const grupos = inflItens(infl.indice, infl.mes).filter((x) => x.nivel === 1 && x[col] != null)
+    .sort((a, b) => b[col] - a[col]);
+  document.getElementById("infl-grupos-periodo").textContent = doze ? ", em 12 meses" : ", no mês";
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: 8, top: 4, bottom: 4, containLabel: true };
+  opt.tooltip = { ...opt.tooltip, trigger: "item", formatter: (p) => {
+    const x = grupos[p.dataIndex];
+    if (!x) return "";
+    return `<b>${x.nome}</b><br>Variação ${doze ? "em 12 meses" : "no mês"}: ${sinal(x[colVar], 2)}%<br>` +
+      `Peso: ${num(x.peso, 1)}%<br>Impacto: <b>${pp(x[col])}</b><br>` +
+      `<span style="color:${t.texto2}">${x.nome === infl.grupo ? "Clique para ver todos os grupos" : "Clique para ver os itens deste grupo"}</span>`;
+  } };
+  const maxAbs = Math.max(...grupos.map((x) => Math.abs(x[col])), 0.01) * 1.5;
+  opt.xAxis = { type: "value", min: Math.min(0, ...grupos.map((x) => x[col])) < 0 ? -maxAbs : 0, max: maxAbs,
+    axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } };
+  opt.yAxis = { type: "category", inverse: true, data: grupos.map((x) => x.nome), triggerEvent: true,
+    axisLine: { lineStyle: { color: t.borda } }, axisTick: { show: false },
+    axisLabel: { color: t.texto, formatter: (v) => (v === infl.grupo ? `{sel|${v}}` : v),
+      rich: { sel: { fontWeight: 700, color: t.texto } } } };
+  opt.series = [{ type: "bar", barCategoryGap: "30%", cursor: "pointer", data: grupos.map((x) => ({
+    value: x[col],
+    itemStyle: { color: x[col] < 0 ? t.alerta : t.s1, opacity: infl.grupo && x.nome !== infl.grupo ? 0.3 : 1,
+      borderRadius: x[col] >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
+    label: { show: true, position: x[col] >= 0 ? "right" : "left", color: t.texto, fontSize: 12,
+      opacity: infl.grupo && x.nome !== infl.grupo ? 0.5 : 1, formatter: () => sinal(x[col], 2) },
+  })) }];
+  const g = grafico("g-infl-grupos");
+  g.setOption(opt, true);
+  g.off("click");
+  g.on("click", (p) => {
+    const nome = p.componentType === "yAxis" ? p.value : grupos[p.dataIndex]?.nome;
+    if (nome) escolherGrupo(infl.grupo === nome ? null : nome);
+  });
+  renderInflacaoItens();
+}
+
+function escolherGrupo(nome) {
+  infl.grupo = nome;
+  renderInflacao(tema());
+  renderGruposInflacao(tema());
+}
+
+function renderInflacaoItens() {
+  const doze = infl.periodo === "12m";
+  const col = doze ? "impacto_12m_pp" : "impacto_pp", colVar = doze ? "variacao_12m" : "variacao_mensal";
+  const subitens = inflItens(infl.indice, infl.mes)
+    .filter((x) => x.nivel === 4 && x[col] != null && (!infl.grupo || x.grupo === infl.grupo));
+  const filtro = document.getElementById("infl-filtro");
+  filtro.innerHTML = infl.grupo
+    ? `<span class="filtro-chip">Filtrando: <b>${infl.grupo}</b><button type="button" aria-label="Limpar filtro">limpar ✕</button></span>` : "";
+  filtro.querySelector("button")?.addEventListener("click", () => escolherGrupo(null));
+  const em = infl.grupo ? ` em ${infl.grupo}` : "";
+  document.getElementById("infl-tit-pesaram").textContent = `Itens que mais pesaram${em}`;
+  document.getElementById("infl-tit-aliviaram").textContent = `Itens que mais aliviaram${em}`;
+  const linhaItem = (x) => `<tr><td>${x.nome}</td><td class="nota" style="margin:0">${x.grupo ?? ""}</td>
+    <td class="num" style="color:${x[colVar] < 0 ? "var(--critical)" : "inherit"}">${x[colVar] == null ? "–" : sinal(x[colVar], 2) + "%"}</td>
+    <td class="num">${num(x.peso, 2)}%</td><td class="num"><b>${pp(x[col])}</b></td></tr>`;
+  const pesaram = subitens.filter((x) => x[col] > 0).sort((a, b) => b[col] - a[col]).slice(0, 10);
+  const aliviaram = subitens.filter((x) => x[col] < 0).sort((a, b) => a[col] - b[col]).slice(0, 5);
+  const vazio = (o) => doze && !subitens.length
+    ? '<tr><td colspan="5" class="nota">Ainda não há 12 meses de dados para este mês.</td></tr>'
+    : `<tr><td colspan="5" class="nota">Nenhum item${infl.grupo ? " deste grupo" : ""} com impacto ${o}.</td></tr>`;
+  document.getElementById("t-infl-pesaram").innerHTML = pesaram.length ? pesaram.map(linhaItem).join("") : vazio("positivo");
+  document.getElementById("t-infl-aliviaram").innerHTML = aliviaram.length ? aliviaram.map(linhaItem).join("") : vazio("negativo");
+  document.getElementById("infl-nota-12m").textContent = doze
+    ? "Em 12 meses, o impacto é a soma dos impactos mensais: uma aproximação (ignora a composição entre os meses). Peso do mês escolhido."
+    : "Peso: participação do item no orçamento das famílias no mês.";
+}
+
+// ---------- mercado de trabalho (CAGED) ----------
+const caged = {};
+(D.caged || []).forEach((p) => (caged[p.serie_id] ??= []).push(p));
+const cagedEm = (id, iso) => (caged[id] || []).find((p) => p.periodo === iso)?.valor;
+const pessoas = (v, comSinal = false) => {
+  if (v == null) return "–";
+  const s = comSinal ? (v > 0 ? "+" : v < 0 ? "−" : "") : (v < 0 ? "−" : "");
+  const a = Math.abs(v);
+  if (a >= 1e6) return s + num(a / 1e6, 2) + " mi";
+  if (a >= 1e3) return s + num(a / 1e3, 1) + " mil";
+  return s + num(a, 0);
+};
+const pessoasEixo = (v) => (Math.abs(v) >= 1e6 ? sinal(v / 1e6, 1).replace("+", "") + " mi"
+  : Math.abs(v) >= 1e3 ? sinal(v / 1e3, 0).replace("+", "") + " mil" : num(v, 0));
+function soma12(iso) {
+  const pts = caged.caged_saldo || [];
+  const i = pts.findIndex((p) => p.periodo === iso);
+  if (i < 11) return null;
+  return pts.slice(i - 11, i + 1).reduce((s, p) => s + p.valor, 0);
+}
+
+function renderCagedNumeros() {
+  const saldo = (caged.caged_saldo || []).at(-1);
+  if (!saldo) return;
+  const iso = saldo.periodo, antes = isoMes(somaMeses(paraData(iso), -12));
+  document.getElementById("caged-periodo").textContent = `Último dado: ${mesAno(iso)}.`;
+  const varAno = (id) => {
+    const a = cagedEm(id, iso), b = cagedEm(id, antes);
+    return a != null && b ? `${sinal(100 * (a / b - 1), 1)}% contra ${mesAno(antes)}` : "";
+  };
+  const s12 = soma12(iso), s12antes = soma12(antes);
+  const est = (caged.caged_estoque || []).at(-1);
+  const estAntes = est && cagedEm("caged_estoque", isoMes(somaMeses(paraData(est.periodo), -12)));
+  const itens = [
+    [pessoas(saldo.valor, true), `saldo de ${mesAno(iso)}`, `${pessoas(cagedEm("caged_saldo", antes), true)} em ${mesAno(antes)}`],
+    [pessoas(cagedEm("caged_admissoes", iso)), "admissões", varAno("caged_admissoes")],
+    [pessoas(cagedEm("caged_desligamentos", iso)), "desligamentos", varAno("caged_desligamentos")],
+    [pessoas(s12, true), "saldo em 12 meses", s12antes == null ? "" : `${pessoas(s12antes, true)} nos 12 meses anteriores`],
+    est && [pessoas(est.valor), `empregos com carteira (${mesAno(est.periodo)})`,
+      estAntes ? `${sinal(100 * (est.valor / estAntes - 1), 1)}% em 12 meses` : ""],
+  ].filter(Boolean);
+  document.getElementById("caged-numeros").innerHTML = itens.map(([v, rotulo, sub]) =>
+    `<div><b>${v}</b><br><span class="nota">${rotulo}${sub ? `<br>${sub}` : ""}</span></div>`).join("");
+}
+
+function renderCagedFluxos(t) {
+  const pts = (id) => (caged[id] || []).map((p) => [p.periodo, p.valor]);
+  if (!caged.caged_admissoes) return;
+  const opt = base(t);
+  opt.grid = { ...opt.grid, right: 96 };
+  opt.yAxis.axisLabel = { color: t.texto2, formatter: pessoasEixo };
+  opt.tooltip.valueFormatter = (v) => pessoas(v);
+  opt.series = [
+    linha("Admissões", pts("caged_admissoes"), t.s1, t, "admissões"),
+    linha("Desligamentos", pts("caged_desligamentos"), t.s2, t, "desligamentos"),
+  ];
+  grafico("g-caged-fluxos").setOption(opt, true);
+}
+
+function renderCagedSaldo(t) {
+  const pts = caged.caged_saldo || [];
+  if (!pts.length) return;
+  const opt = base(t);
+  opt.grid = { ...opt.grid, right: 16 };
+  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2, formatter: pessoasEixo } };
+  opt.tooltip.formatter = (ps) => {
+    const iso = ps[0].value[0], v = ps[0].value[1];
+    return `<b>${mesAno(iso)}</b><br>Saldo: <b>${pessoas(v, true)}</b><br>` +
+      `Admissões: ${pessoas(cagedEm("caged_admissoes", iso))}<br>Desligamentos: ${pessoas(cagedEm("caged_desligamentos", iso))}<br>` +
+      `Saldo em 12 meses: ${pessoas(soma12(iso), true)}`;
+  };
+  opt.series = [{
+    name: "Saldo", type: "bar", barMaxWidth: 8,
+    data: pts.map((p) => ({ value: [p.periodo, p.valor],
+      itemStyle: { color: p.valor < 0 ? t.alerta : t.s1, borderRadius: p.valor >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2] } })),
+  }];
+  grafico("g-caged-saldo").setOption(opt, true);
+}
+
+// ---------- endividamento das famílias ----------
+const ultimoDe = (id) => (porSerie[id] || []).at(-1);
+const valorEm = (id, iso) => (porSerie[id] || []).find((p) => p.periodo === iso)?.valor;
+
+function renderDividaNumeros() {
+  const itens = [
+    ["endividamento_familias", "endividamento"],
+    ["endividamento_familias_ex_hab", "endividamento sem habitacional"],
+    ["comprometimento_renda", "comprometimento de renda"],
+    ["comprometimento_renda_ex_hab", "comprometimento sem habitacional"],
+  ].filter(([id]) => ultimoDe(id));
+  if (!itens.length) return;
+  const ref = ultimoDe(itens[0][0]);
+  document.getElementById("divida-periodo").textContent = `Último dado: ${mesAno(ref.periodo)}.`;
+  document.getElementById("divida-numeros").innerHTML = itens.map(([id, rotulo]) => {
+    const u = ultimoDe(id);
+    const antes = valorEm(id, isoMes(somaMeses(paraData(u.periodo), -12)));
+    const max = (porSerie[id] || []).reduce((m, p) => (p.valor > m.valor ? p : m));
+    const recorde = max.periodo === u.periodo ? "recorde da série" : `máx. ${num(max.valor, 1)}% em ${mesAno(max.periodo)}`;
+    return `<div><b>${num(u.valor, 1)}%</b><br><span class="nota">${rotulo}<br>
+      ${antes == null ? "" : `${sinal(u.valor - antes, 1)} p.p. em 12 meses · `}${recorde}</span></div>`;
+  }).join("");
+}
+
+function faixasRecessao(t) {
+  return { silent: true, itemStyle: { color: t.faixa },
+    data: D.recessoes.map((r) => [{ xAxis: r.inicio }, { xAxis: r.fim }]) };
+}
+
+function renderEndividamento(t) {
+  const pts = (id) => (porSerie[id] || []).map((p) => [p.periodo, p.valor]);
+  const total = pts("endividamento_familias");
+  if (!total.length) return;
+  const opt = base(t);
+  opt.grid = { ...opt.grid, right: 64 };
+  opt.yAxis.axisLabel = { color: t.texto2, formatter: "{value}%" };
+  opt.tooltip.valueFormatter = (v) => (v == null ? "–" : num(v, 1) + "%");
+  const tot = linha("Total", total, t.s1, t, "total");
+  tot.markArea = faixasRecessao(t);
+  opt.series = [tot, linha("Sem habitacional", pts("endividamento_familias_ex_hab"), t.s2, t, "sem hab.")];
+  grafico("g-endividamento").setOption(opt, true);
+}
+
+function renderComprometimento(t) {
+  const pts = (id) => (porSerie[id] || []).map((p) => [p.periodo, p.valor]);
+  const juros = pts("comprometimento_renda_juros"), amort = pts("comprometimento_renda_amortizacao");
+  if (!juros.length) return;
+  const totalPorData = Object.fromEntries(pts("comprometimento_renda"));
+  const opt = base(t);
+  opt.grid = { ...opt.grid, right: 92 };
+  opt.yAxis = { ...opt.yAxis, scale: false, min: 0, axisLabel: { color: t.texto2, formatter: "{value}%" } };
+  opt.tooltip.formatter = (ps) => {
+    const d = ps[0].value[0];
+    return `<b>${mesAno(d)}</b><br>Comprometimento total: <b>${num(totalPorData[d], 1)}%</b><br>` +
+      ps.map((p) => `${p.marker}${p.seriesName}: ${num(p.value[1], 1)}%`).join("<br>");
+  };
+  const area = (nome, dados, cor, rotulo) => ({
+    ...linha(nome, dados, cor, t, rotulo), stack: "total",
+    areaStyle: { color: cor, opacity: 0.35 }, lineStyle: { width: 1.5, color: cor },
+  });
+  const a = area("Amortização", amort, t.s2, "amortização");
+  a.markArea = faixasRecessao(t);
+  opt.series = [a, area("Juros", juros, t.s1, "juros")];
+  grafico("g-comprometimento").setOption(opt, true);
 }
 
 // ---------- série histórica ----------
@@ -587,14 +1493,17 @@ function renderFocus(t) {
 // ---------- montagem ----------
 function renderGraficos() {
   const t = tema();
-  renderRisco(t); renderPibComponentes(t); renderPibHistorico(t); renderSerie(t); renderFocus(t);
+  renderRisco(t); renderPibComponentes(t); renderPibHistorico(t); renderInflacao(t); renderInflacaoPesou(t);
+  renderCagedFluxos(t); renderCagedSaldo(t);
+  renderEndividamento(t);
+  renderComprometimento(t); renderSerie(t); renderFocus(t);
 }
 
 if (!D || typeof echarts === "undefined") {
   document.querySelector("main").insertAdjacentHTML("afterbegin",
     '<p class="erro">Não foi possível carregar os dados ou a biblioteca de gráficos (precisa de internet para o ECharts).</p>');
 } else {
-  renderTiles(); renderPibTaxas(); renderSituacao(); preencherSelecao(); renderGraficos();
+  renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); renderDividaNumeros(); renderSituacao(); preencherSelecao(); renderGraficos();
   document.getElementById("rodape").textContent =
     `Gerado em ${new Date(D.gerado_em).toLocaleString("pt-BR")}.`;
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderGraficos);

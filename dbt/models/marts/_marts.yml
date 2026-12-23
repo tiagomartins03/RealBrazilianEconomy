@@ -61,6 +61,44 @@ models:
   - name: mart_focus_expectativas
     description: Expectativas anuais do Focus por data de coleta.
 
+  - name: mart_atividade
+    description: >
+      Variação (%) dos índices de atividade com ajuste sazonal (IBC-Br e setores, PIM, PMC,
+      PMS) contra o mês anterior (frequencia M) e contra o trimestre anterior (T, média dos
+      três meses). Valores vigentes, já com as revisões.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["serie_id", "frequencia", "periodo"]
+    columns:
+      - name: frequencia
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["M", "T"]
+      - name: variacao_pct
+        data_tests: [not_null]
+
+  - name: mart_inflacao
+    description: >
+      IPCA e IPCA-15 por categoria (índice geral, grupos, subgrupos, itens e subitens) e mês:
+      variação no mês, no ano e em 12 meses, peso e impacto no índice geral em pontos
+      percentuais (no mês e, aproximado, em 12 meses).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["indice", "categoria", "periodo"]
+    columns:
+      - name: nivel
+        description: "0 = índice geral, 1 = grupo, 2 = subgrupo, 3 = item, 4 = subitem"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4]
+                quote: false
+      - name: grupo
+        description: Nome do grupo (nível 1) a que a categoria pertence; nulo no índice geral.
+
   - name: mart_pib
     description: >
       PIB trimestral do IBGE por componente (oferta e demanda), com as quatro taxas
@@ -120,7 +158,7 @@ models:
 exposures:
   - name: painel_pulso_economico
     type: dashboard
-    description: Painel HTML estático (pulso painel) com o risco de recessão, o PIB e as tendências.
+    description: Painel HTML estático (pulso painel) com o risco de recessão, o PIB, os indicadores de atividade e as tendências.
     owner:
       name: Pulso Econômico
     depends_on:
@@ -128,6 +166,9 @@ exposures:
       - ref('mart_tendencias')
       - ref('mart_focus_expectativas')
       - ref('mart_pib')
+      - ref('mart_atividade')
+      - ref('mart_inflacao')
+      - ref('metas_inflacao')
       - ref('mart_validacao_sinal')
       - ref('mart_roc')
       - ref('mart_faixas_risco')

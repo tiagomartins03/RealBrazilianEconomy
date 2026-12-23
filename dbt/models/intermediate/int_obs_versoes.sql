@@ -1,4 +1,4 @@
--- Visão bitemporal das séries do catálogo (SGS e séries do SIDRA em dim_serie):
+-- Visão bitemporal das séries do catálogo (SGS, Ipeadata e séries do SIDRA em dim_serie):
 -- uma linha por *versão* de cada observação.
 -- Como a landing é append-only, cada ingestão traz o valor conhecido naquele momento.
 -- Uma versão nova só nasce quando o valor muda (ex.: o IBGE revisou o PIB);
@@ -7,6 +7,11 @@
 with landing as (
     select serie_id, data_referencia, valor, ingerido_em
     from {{ ref('stg_bcb__sgs') }}
+
+    union all
+
+    select serie_id, data_referencia, valor, ingerido_em
+    from {{ ref('stg_ipeadata') }}
 
     union all
 

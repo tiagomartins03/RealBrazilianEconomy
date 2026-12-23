@@ -7,6 +7,8 @@ import logging
 import os
 import sys
 
+from pulso.catalogo import FONTES_SUPORTADAS
+
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pulso", description="Pipeline do Pulso Econômico")
@@ -16,7 +18,7 @@ def _parser() -> argparse.ArgumentParser:
         p.add_argument(
             "--fonte",
             action="append",
-            choices=["bcb_sgs", "bcb_focus", "ibge_sidra"],
+            choices=sorted(FONTES_SUPORTADAS),
             help="Fonte a ingerir (pode repetir). Padrão: todas.",
         )
         p.add_argument(
@@ -38,6 +40,11 @@ def _parser() -> argparse.ArgumentParser:
 
     transformar = sub.add_parser("transformar", help="Roda dbt build (seeds, modelos e testes)")
     transformar.add_argument("--select", help="Seleção de modelos do dbt")
+    transformar.add_argument(
+        "--full-refresh",
+        action="store_true",
+        help="Recria as tabelas do zero (necessário depois de mudar as colunas de um seed)",
+    )
 
     executar = sub.add_parser("executar", help="Ingere e depois transforma (sem o painel)")
     opcoes_ingestao(executar)
@@ -66,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
         comando = ["build"]
         if getattr(args, "select", None):
             comando += ["--select", args.select]
+        if getattr(args, "full_refresh", False):
+            comando.append("--full-refresh")
         if not dbt(*comando):
             logging.error("dbt build falhou: o painel não foi atualizado")
             return 1

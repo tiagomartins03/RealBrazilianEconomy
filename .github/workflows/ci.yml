@@ -45,6 +45,17 @@ jobs:
           uv pip install "apache-airflow>=3.0,<4"
           uv run pytest -q tests/test_dag.py
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valida o compose.yaml
+        run: docker compose --profile cli --profile airflow config --quiet
+      - name: Constrói a imagem do pipeline e roda o CLI
+        run: |
+          docker build --target pulso -t pulso-economico:ci .
+          docker run --rm pulso-economico:ci --help
+
   terraform:
     runs-on: ubuntu-latest
     strategy:

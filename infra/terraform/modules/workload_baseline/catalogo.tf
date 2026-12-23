@@ -26,6 +26,24 @@ locals {
       { nome = "respondentes", tipo = "int" },
       { nome = "ingerido_em", tipo = "timestamp" },
     ]
+    ibge_ipca = [
+      { nome = "indice", tipo = "string" },
+      { nome = "categoria", tipo = "string" },
+      { nome = "codigo", tipo = "string" },
+      { nome = "nome", tipo = "string" },
+      { nome = "nivel", tipo = "int" },
+      { nome = "periodo", tipo = "date" },
+      { nome = "variavel", tipo = "string" },
+      { nome = "valor", tipo = "double" },
+      { nome = "ingerido_em", tipo = "timestamp" },
+    ]
+    ipeadata = [
+      { nome = "serie_id", tipo = "string" },
+      { nome = "codigo_origem", tipo = "string" },
+      { nome = "data_referencia", tipo = "date" },
+      { nome = "valor", tipo = "double" },
+      { nome = "ingerido_em", tipo = "timestamp" },
+    ]
     ibge_sidra = [
       { nome = "tabela", tipo = "string" },
       { nome = "variavel", tipo = "string" },

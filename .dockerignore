@@ -1,0 +1,20 @@
+# Só o necessário para a imagem: pyproject.toml, uv.lock, README.md, src/ e dbt/.
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+data
+dashboard
+docs
+infra
+tests
+airflow
+dbt/target
+dbt/logs
+dbt/dbt_packages
+dbt/.user.yml
+logs
+.env
+*.pem

@@ -2,8 +2,9 @@ from datetime import date
 
 import pyarrow as pa
 
+from pulso import ingestao
 from pulso.catalogo import FONTES_SUPORTADAS, carregar_catalogo
-from pulso.ingestao import inicio_da_busca
+from pulso.ingestao import ARQUIVO_ESTADO_LEGADO, arquivo_estado, inicio_da_busca
 from pulso.lake import Lake
 
 
@@ -43,3 +44,53 @@ def test_lake_grava_parquet_e_estado(tmp_path):
         "acento": "Câmbio",
     }
     assert lake.ler_json("_estado/inexistente.json", {"padrao": True}) == {"padrao": True}
+
+
+def test_estado_por_fonte_migra_o_legado_e_nao_mistura_fontes(tmp_path, monkeypatch):
+    monkeypatch.setenv("PULSO_LAKE_URI", tmp_path.as_posix())
+    lake = Lake(tmp_path.as_posix())
+    lake.gravar_json(
+        ARQUIVO_ESTADO_LEGADO, {"bcb_sgs:selic": "2026-01-01", "ipeadata:x": "2026-02-01"}
+    )
+    vistos = {}
+
+    def ingestor(fonte, nova):
+        def rodar(lake, settings, estado, agora):
+            vistos[fonte] = dict(estado)
+            estado[f"{fonte}:{nova}"] = "2026-12-01"
+            return {}
+
+        return rodar
+
+    monkeypatch.setitem(ingestao.INGESTORES, "bcb_sgs", ingestor("bcb_sgs", "dolar"))
+    monkeypatch.setitem(ingestao.INGESTORES, "ipeadata", ingestor("ipeadata", "y"))
+
+    # Como duas tarefas paralelas do Airflow: cada uma só grava o arquivo da sua fonte.
+    ingestao.executar(["bcb_sgs"])
+    ingestao.executar(["ipeadata"])
+
+    assert vistos == {
+        "bcb_sgs": {"bcb_sgs:selic": "2026-01-01"},
+        "ipeadata": {"ipeadata:x": "2026-02-01"},
+    }
+    assert lake.ler_json(arquivo_estado("bcb_sgs"), None) == {
+        "bcb_sgs:selic": "2026-01-01",
+        "bcb_sgs:dolar": "2026-12-01",
+    }
+    assert lake.ler_json(arquivo_estado("ipeadata"), None) == {
+        "ipeadata:x": "2026-02-01",
+        "ipeadata:y": "2026-12-01",
+    }
+
+
+def test_dag_ingere_todas_as_fontes():
+    import ast
+    from pathlib import Path
+
+    arvore = ast.parse(Path("airflow/dags/pulso_semanal.py").read_text(encoding="utf-8"))
+    fontes = next(
+        ast.literal_eval(no.value)
+        for no in arvore.body
+        if isinstance(no, ast.Assign) and getattr(no.targets[0], "id", None) == "FONTES"
+    )
+    assert set(fontes) == FONTES_SUPORTADAS

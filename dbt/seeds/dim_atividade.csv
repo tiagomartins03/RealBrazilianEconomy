@@ -1,0 +1,11 @@
+serie_id,rotulo,bloco,ordem,subitem
+ibc_br,IBC-Br,ibc_br,1,false
+ibc_br_agropecuaria,Agropecuária,ibc_br,2,true
+ibc_br_industria,Indústria,ibc_br,3,true
+ibc_br_servicos,Serviços,ibc_br,4,true
+prod_industria_geral,PIM Geral,pim,5,false
+prod_industria_transformacao,PIM Transformação,pim,6,false
+pmc_restrita,PMC Restrita,pmc,7,false
+pmc_ampliada,PMC Ampliada,pmc,8,false
+pms_total,PMS Total,pms,9,false
+pms_familias,PMS Famílias,pms,10,false

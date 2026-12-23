@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pulso.config import CATALOGO_PIB, CATALOGO_SERIES
 
-FONTES_SUPORTADAS = {"bcb_sgs", "bcb_focus", "ibge_sidra"}
+FONTES_SUPORTADAS = {"bcb_sgs", "bcb_focus", "ibge_sidra", "ibge_ipca", "ipeadata"}
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,75 @@
+# Pulso Econômico em contêineres. Nada sobe sem escolher um perfil:
+#
+#   docker compose run --rm pulso                  # atualiza tudo uma vez (= pulso atualizar)
+#   docker compose run --rm pulso ingerir --fonte bcb_focus
+#   docker compose --profile airflow up -d         # Airflow em http://localhost:8081
+#
+# Os dados (data/) e o painel (dashboard/build/) ficam no seu disco, compartilhados com a
+# execução local: dá para alternar entre `pulso atualizar` e o Docker sem perder nada.
+# No Linux, rode antes `echo "AIRFLOW_UID=$(id -u)" > .env` para os arquivos gerados serem seus.
+
+name: pulso
+
+x-dados: &dados
+  - ./data:/opt/pulso-app/data
+  - ./dashboard/build:/opt/pulso-app/dashboard/build
+
+services:
+  pulso:
+    build: { context: ., target: pulso }
+    image: pulso-economico:local
+    profiles: ["cli"]
+    user: "${AIRFLOW_UID:-50000}:0"  # o mesmo do Airflow: os dois gravam em data/
+    volumes: *dados
+
+  postgres:
+    image: postgres:17-alpine
+    profiles: ["airflow"]
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  airflow:
+    build: { context: ., target: airflow }
+    image: pulso-airflow:local
+    profiles: ["airflow"]
+    # `standalone` sobe API/UI, scheduler, dag-processor e triggerer num só contêiner:
+    # o suficiente para uma DAG semanal e leve para uma máquina de 8 GB.
+    command: standalone
+    user: "${AIRFLOW_UID:-50000}:0"
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports:
+      # Só nesta máquina (o login está desligado, abaixo). Porta 8081 para não brigar com outro
+      # Airflow na 8080; troque com AIRFLOW_PORTA no .env.
+      - "127.0.0.1:${AIRFLOW_PORTA:-8081}:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: "4"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Uso local: todo mundo que abre a UI é admin. Não exponha esta porta.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - airflow-logs:/opt/airflow/logs
+      - ./data:/opt/pulso-app/data
+      - ./dashboard/build:/opt/pulso-app/dashboard/build
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      start_period: 90s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  airflow-db:
+  airflow-logs:
