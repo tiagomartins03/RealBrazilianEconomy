@@ -12,7 +12,7 @@ seeds:
         data_tests:
           - accepted_values:
               arguments:
-                values: ["bcb_sgs", "bcb_focus", "ibge_sidra"]
+                values: ["bcb_sgs", "bcb_focus", "ibge_sidra", "ipeadata"]
       - name: frequencia
         description: "D = diária, S = semanal, M = mensal, T = trimestral"
         data_tests:
@@ -31,6 +31,16 @@ seeds:
           - accepted_values:
               arguments:
                 values: ["antecedente", "coincidente", "defasado"]
+      - name: explicacao
+        description: >
+          O que o indicador mede, em linguagem para leigos. Aparece nos tooltips do painel.
+        data_tests: [not_null]
+      - name: nas_tendencias
+        description: >
+          false tira a série de mart_tendencias (e, portanto, da difusão e da tabela de
+          situação). Para séries sem ajuste sazonal com sazonalidade forte, como o CAGED, em
+          que a média móvel de 3 meses confundiria a sazonalidade com tendência.
+        data_tests: [not_null]
 
   - name: codace_recessoes
     description: >
@@ -59,3 +69,27 @@ seeds:
           - accepted_values:
               arguments:
                 values: ["total", "oferta", "demanda"]
+
+  - name: metas_inflacao
+    description: >
+      Meta de inflação do CMN para o IPCA de cada ano, com o intervalo de tolerância (em
+      pontos percentuais). Desde 2025 a meta é contínua, de 3%, medida no IPCA em 12 meses.
+    columns:
+      - name: ano
+        data_tests: [unique, not_null]
+
+  - name: dim_atividade
+    description: >
+      Linhas da tabela de indicadores de atividade do painel, na ordem em que aparecem.
+      Cada `serie_id` precisa estar em `dim_serie` e ser um índice mensal com ajuste sazonal.
+    columns:
+      - name: serie_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_serie')
+                field: serie_id
+      - name: ordem
+        data_tests: [unique, not_null]

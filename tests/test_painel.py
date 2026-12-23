@@ -40,3 +40,41 @@ def test_coletar_dados_com_o_arquivo_ja_aberto_pelo_dbt_no_mesmo_processo(tmp_pa
         assert painel.coletar_dados(banco)["t"] == [{"x": 42}]
     finally:
         aberta_pelo_dbt.close()
+
+
+def test_compactar_itens_inflacao_agrupa_por_indice_e_mes():
+    from pulso.painel import compactar_itens_inflacao
+
+    base = {"nivel": 4, "codigo": "1103028", "grupo": "Alimentação e bebidas"}
+    linhas = [
+        {
+            **base,
+            "indice": "ipca15",
+            "periodo": "2026-11-01",
+            "categoria": "7323",
+            "nome": "Tomate (antigo)",
+            "variacao_mensal": 1.234,
+            "variacao_12m": None,
+            "peso": 0.43312,
+            "impacto_pp": 0.005345,
+            "impacto_12m_pp": None,
+        },
+        {
+            **base,
+            "indice": "ipca15",
+            "periodo": "2026-12-01",
+            "categoria": "7323",
+            "nome": "Tomate",
+            "variacao_mensal": 16.52,
+            "variacao_12m": 161.3,
+            "peso": 0.433,
+            "impacto_pp": 0.0716,
+            "impacto_12m_pp": 0.32,
+        },
+    ]
+
+    c = compactar_itens_inflacao(linhas)
+
+    assert c["categorias"] == {"7323": ["1103028", "Tomate", 4, "Alimentação e bebidas"]}
+    assert c["valores"]["ipca15"]["2026-11-01"] == [["7323", 1.23, None, 0.433, 0.005, None]]
+    assert c["valores"]["ipca15"]["2026-12-01"] == [["7323", 16.52, 161.3, 0.433, 0.072, 0.32]]

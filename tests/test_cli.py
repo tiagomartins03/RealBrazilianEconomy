@@ -20,6 +20,7 @@ def passos(monkeypatch, tmp_path):
 
     def dbt(*args):
         chamados.append("dbt")
+        resultado_dbt["args"] = args
         return resultado_dbt["ok"]
 
     def gerar(saida: Path) -> Path:
@@ -43,3 +44,10 @@ def test_atualizar_nao_gera_painel_se_o_dbt_falhar(passos):
     resultado_dbt["ok"] = False
     assert cli.main(["atualizar", "--saida", str(saida)]) == 1
     assert chamados == ["ingerir", "dbt"]
+
+
+def test_transformar_repassa_selecao_e_full_refresh_ao_dbt(passos):
+    chamados, resultado_dbt, _ = passos
+    assert cli.main(["transformar", "--select", "dim_serie+", "--full-refresh"]) == 0
+    assert chamados == ["dbt"]
+    assert resultado_dbt["args"] == ("build", "--select", "dim_serie+", "--full-refresh")

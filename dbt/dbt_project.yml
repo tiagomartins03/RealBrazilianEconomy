@@ -48,10 +48,20 @@ seeds:
       +column_types:
         codigo_origem: "{{ 'string' if target.type == 'athena' else 'varchar' }}"
         polaridade: "{{ 'int' if target.type == 'athena' else 'integer' }}"
+        nas_tendencias: boolean
     dim_pib_componente:
       +column_types:
         categoria_ibge: "{{ 'string' if target.type == 'athena' else 'varchar' }}"
         ordem: "{{ 'int' if target.type == 'athena' else 'integer' }}"
+    dim_atividade:
+      +column_types:
+        ordem: "{{ 'int' if target.type == 'athena' else 'integer' }}"
+        subitem: boolean
+    metas_inflacao:
+      +column_types:
+        ano: "{{ 'int' if target.type == 'athena' else 'integer' }}"
+        meta: double
+        tolerancia: double
     codace_recessoes:
       +column_types:
         inicio: date

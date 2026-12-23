@@ -19,3 +19,13 @@ sources:
         description: Contas Nacionais Trimestrais do IBGE (SIDRA), uma linha por variável, componente, trimestre e ingestão.
         meta:
           external_location: "{{ env_var('PULSO_LAKE_URI', '../data/lake') }}/landing/ibge_sidra/*.parquet"
+      - name: ibge_ipca
+        description: >
+          IPCA e IPCA-15 por categoria (índice geral, grupos, subgrupos, itens e subitens),
+          uma linha por índice, categoria, mês, variável e ingestão.
+        meta:
+          external_location: "{{ env_var('PULSO_LAKE_URI', '../data/lake') }}/landing/ibge_ipca/*.parquet"
+      - name: ipeadata
+        description: Séries do Ipeadata (Novo CAGED), uma linha por série, data e ingestão.
+        meta:
+          external_location: "{{ env_var('PULSO_LAKE_URI', '../data/lake') }}/landing/ipeadata/*.parquet"

@@ -3,8 +3,8 @@
 Usado para:
 - Contas Nacionais Trimestrais (tabela 5932): as taxas do PIB que a imprensa divulga,
   por setor e por componente da demanda;
-- Produção industrial mensal (PIM-PF, tabela 8887): bens de capital e bens de consumo
-  duráveis, antecedentes de atividade real, e as séries de ``dim_serie`` com fonte ibge_sidra.
+- Produção industrial mensal (PIM-PF, tabelas 8887 e 8888), comércio (PMC, 8880 e 8881) e
+  serviços (PMS, 5906 e 8688): as séries de ``dim_serie`` com fonte ibge_sidra.
 
 Cada consulta traz a série inteira (poucos milhares de valores), sem marca d'água:
 o IBGE revisa períodos antigos (inclusive o ajuste sazonal da série toda), e o landing
@@ -23,7 +23,7 @@ from pulso.http import TIMEOUT_SEGUNDOS
 
 URL = (
     "https://apisidra.ibge.gov.br/values/t/{tabela}/n1/all/v/{variaveis}/p/all"
-    "/c{classificacao}/{categorias}"
+    "/c{classificacao}/{categorias}{filtro}"
 )
 
 TABELA_PIB = "5932"
@@ -59,10 +59,17 @@ class Consulta:
     classificacao: str
     categorias: tuple[str, ...]
     frequencia: str  # "M" ou "T": o SIDRA usa AAAAMM e AAAATT, ambíguos sem isso
+    # Segunda classificação com categoria fixa (classificacao, categoria), para tabelas que
+    # têm duas (ex.: PMS por atividade, que também separa volume de receita). Fica fora do
+    # landing: a coluna ``categoria`` continua sendo a da primeira classificação.
+    filtro: tuple[str, str] | None = None
 
     @property
     def nome_arquivo(self) -> str:
-        return f"t{self.tabela}_c{self.classificacao}_v{'-'.join(self.variaveis)}"
+        nome = f"t{self.tabela}_c{self.classificacao}_v{'-'.join(self.variaveis)}"
+        if self.filtro:
+            nome += f"_c{self.filtro[0]}-{self.filtro[1]}"
+        return nome
 
 
 def consulta_pib(categorias: list[str]) -> Consulta:
@@ -75,18 +82,32 @@ def consultas_de_series(series: list[tuple[str, str]]) -> list[Consulta]:
     """Agrupa séries do catálogo num mínimo de chamadas.
 
     Cada item é (codigo_origem, frequencia), com codigo_origem no formato
-    ``tabela/variavel/classificacao/categoria`` (ex.: ``8887/12607/543/129278``).
+    ``tabela/variavel/classificacao/categoria`` (ex.: ``8887/12607/543/129278``), seguido
+    opcionalmente de uma segunda classificação fixa: ``.../classificacao2/categoria2``.
     """
-    grupos: dict[tuple[str, str, str, str], list[str]] = {}
+    grupos: dict[tuple, list[str]] = {}
+    filtros: dict[tuple[str, str, str], tuple[str, str] | None] = {}
     for codigo, frequencia in series:
         partes = codigo.split("/")
-        if len(partes) != 4:
+        if len(partes) not in (4, 6) or not all(partes):
             raise ValueError(f"codigo_origem SIDRA inválido: {codigo!r}")
-        tabela, variavel, classificacao, categoria = partes
-        grupos.setdefault((tabela, variavel, classificacao, frequencia), []).append(categoria)
+        tabela, variavel, classificacao, categoria = partes[:4]
+        filtro = (partes[4], partes[5]) if len(partes) == 6 else None
+        # O landing não guarda o filtro: a mesma tabela/variável/categoria com dois filtros
+        # diferentes viraria duas séries indistinguíveis no dbt.
+        chave_landing = (tabela, variavel, categoria)
+        if filtros.setdefault(chave_landing, filtro) != filtro:
+            raise ValueError(f"{codigo!r} repete tabela/variável/categoria com outro filtro")
+        grupos.setdefault((tabela, variavel, classificacao, frequencia, filtro), []).append(
+            categoria
+        )
     return [
-        Consulta(tabela, (variavel,), classificacao, tuple(sorted(set(categorias))), frequencia)
-        for (tabela, variavel, classificacao, frequencia), categorias in sorted(grupos.items())
+        Consulta(
+            tabela, (variavel,), classificacao, tuple(sorted(set(categorias))), frequencia, filtro
+        )
+        for (tabela, variavel, classificacao, frequencia, filtro), categorias in sorted(
+            grupos.items(), key=lambda item: (item[0][:4], item[0][4] or ())
+        )
     ]
 
 
@@ -110,6 +131,7 @@ def buscar(sessao: requests.Session, consulta: Consulta) -> list[dict[str, str]]
         variaveis=",".join(consulta.variaveis),
         classificacao=consulta.classificacao,
         categorias=",".join(consulta.categorias),
+        filtro=f"/c{consulta.filtro[0]}/{consulta.filtro[1]}" if consulta.filtro else "",
     )
     resposta = sessao.get(url, timeout=TIMEOUT_SEGUNDOS)
     resposta.raise_for_status()

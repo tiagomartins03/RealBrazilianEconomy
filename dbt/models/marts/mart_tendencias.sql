@@ -67,6 +67,7 @@ final as (
     from padronizado as p
     inner join {{ ref('dim_serie') }} as s
         on s.serie_id = p.serie_id
+    where s.nas_tendencias
 )
 
 select

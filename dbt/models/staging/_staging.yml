@@ -18,6 +18,34 @@ models:
       - name: ingerido_em
         data_tests: [not_null]
 
+  - name: stg_ipeadata
+    description: Tipagem das séries do Ipeadata. Mantém todas as ingestões.
+    columns:
+      - name: serie_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_serie')
+                field: serie_id
+      - name: data_referencia
+        data_tests: [not_null]
+      - name: valor
+        data_tests: [not_null]
+
+  - name: stg_ibge__ipca
+    description: Tipagem do IPCA e do IPCA-15 por categoria. Mantém todas as ingestões.
+    columns:
+      - name: indice
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["ipca", "ipca15"]
+      - name: periodo
+        data_tests: [not_null]
+      - name: valor
+        data_tests: [not_null]
+
   - name: stg_bcb__focus
     description: Tipagem das expectativas anuais do Focus. Mantém todas as ingestões.
     columns:
