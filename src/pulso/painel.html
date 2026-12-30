@@ -146,7 +146,7 @@
 <main>
   <header>
     <h1>Pulso Econômico</h1>
-    <p>Como está a economia brasileira e para onde ela aponta. Dados públicos do Banco Central e do IBGE. A data da última atualização está no rodapé.</p>
+    <p>Como está a economia brasileira e para onde ela aponta. Dados públicos do Banco Central e do IBGE. <span id="topo-gerado"></span> <a href="#fontes" style="color:inherit">Ver quando cada fonte atualiza</a>.</p>
   </header>
 
   <div class="tiles" id="tiles"></div>
@@ -356,6 +356,21 @@
       <select id="sel-focus"></select>
     </div>
     <div id="g-focus" class="grafico" role="img" aria-label="Expectativas do Focus"></div>
+  </section>
+
+  <section id="fontes">
+    <h2>Frequência de atualização das fontes</h2>
+    <p class="nota">
+      Quando cada indicador foi divulgado pela última vez e quando sai o próximo número, da divulgação mais
+      próxima para a mais distante. As datas vêm das agendas oficiais do IBGE e do Banco Central; as marcadas
+      como <b>estimativa</b> ainda não têm data oficial para consultar. O painel não se atualiza sozinho ao ser aberto:
+      ele mostra o que já tinha saído quando foi gerado. <span id="fontes-gerado"></span>
+    </p>
+    <div class="rolagem"><table>
+      <thead><tr><th>Indicador</th><th>Frequência</th><th>Dado mais recente no painel</th>
+        <th>Última atualização</th><th>Próxima atualização</th></tr></thead>
+      <tbody id="t-fontes"></tbody>
+    </table></div>
   </section>
 
   <footer>
@@ -1490,6 +1505,31 @@ function renderFocus(t) {
   grafico("g-focus").setOption(opt, true);
 }
 
+// ---------- frequência de atualização das fontes ----------
+function renderFontes() {
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const diasAte = (iso) => Math.round((paraData(iso) - hoje) / 864e5);
+  const prazo = (n) => n === 0 ? "hoje" : n === 1 ? "amanhã" : `em ${n} dias`;
+  const periodo = (iso, freq) => !iso ? "–" : freq === "D" ? diaMesAno(iso) : periodoTexto(iso, freq);
+  const nota = (texto) => `<br><span style="color:var(--text-secondary);font-size:12px">${texto}</span>`;
+  const proxima = (f) => {
+    if (!f.proxima) return "Sem data divulgada";
+    const n = diasAte(f.proxima);
+    // Painel aberto dias depois de gerado: a "próxima" divulgação já aconteceu.
+    if (n < 0) return `${diaMesAno(f.proxima)}<br><span class="status warning">● data já passou: atualize o painel</span>`;
+    return (f.estimada ? "~ " : "") + diaMesAno(f.proxima) + nota([prazo(n),
+      f.proxima_ref && `dado de ${periodo(f.proxima_ref, f.periodo)}`, f.estimada && "estimativa"].filter(Boolean).join(" · "));
+  };
+  const linhas = [...D.atualizacoes].sort((a, b) => (a.proxima ?? "9999").localeCompare(b.proxima ?? "9999"));
+  document.getElementById("t-fontes").innerHTML = linhas.map((f) =>
+    `<tr><td>${f.nome}${nota(f.orgao)}</td><td>${f.frequencia}</td>
+      <td class="nowrap">${periodo(f.dado, f.periodo)}${f.pendente ? '<br><span class="status warning">● há dado mais novo na fonte</span>' : ""}</td>
+      <td class="nowrap">${f.ultima ? diaMesAno(f.ultima) : "–"}</td><td class="nowrap">${proxima(f)}</td></tr>`).join("");
+  const gerado = new Date(D.gerado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  document.getElementById("fontes-gerado").textContent = `Gerado em ${gerado}.`;
+  document.getElementById("topo-gerado").textContent = `Painel atualizado em ${gerado}.`;
+}
+
 // ---------- montagem ----------
 function renderGraficos() {
   const t = tema();
@@ -1503,7 +1543,7 @@ if (!D || typeof echarts === "undefined") {
   document.querySelector("main").insertAdjacentHTML("afterbegin",
     '<p class="erro">Não foi possível carregar os dados ou a biblioteca de gráficos (precisa de internet para o ECharts).</p>');
 } else {
-  renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); renderDividaNumeros(); renderSituacao(); preencherSelecao(); renderGraficos();
+  renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); renderDividaNumeros(); renderSituacao(); renderFontes(); preencherSelecao(); renderGraficos();
   document.getElementById("rodape").textContent =
     `Gerado em ${new Date(D.gerado_em).toLocaleString("pt-BR")}.`;
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderGraficos);

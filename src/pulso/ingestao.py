@@ -18,6 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pyarrow as pa
 
+from pulso import calendario
 from pulso.catalogo import FONTES_SUPORTADAS, carregar_catalogo, categorias_pib, series_da_fonte
 from pulso.config import Settings, carregar_settings
 from pulso.fontes import bcb_focus, bcb_sgs, ibge_ipca, ibge_sidra, ipeadata
@@ -213,4 +214,5 @@ def executar(fontes: list[str] | None = None) -> dict[str, int]:
         resumo.update(INGESTORES[fonte](lake, settings, estado, agora))
         # Grava o estado após cada fonte: se a próxima falhar, o progresso não se perde.
         lake.gravar_json(arquivo_estado(fonte), estado)
+        calendario.atualizar(lake, criar_sessao(), fonte, agora.date())
     return resumo

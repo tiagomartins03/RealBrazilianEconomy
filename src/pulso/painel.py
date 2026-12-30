@@ -12,7 +12,9 @@ from pathlib import Path
 
 import duckdb
 
+from pulso import calendario
 from pulso.config import RAIZ_PROJETO, Settings, carregar_settings
+from pulso.lake import Lake
 
 TEMPLATE = Path(__file__).with_name("painel.html")
 MARCADOR = "/*__DADOS__*/null"
@@ -126,6 +128,18 @@ CONSULTAS = {
         where rn = 1
         order by indicador, data_coleta
     """,
+    # Período mais recente de cada série, para a tabela de atualização das fontes.
+    "ultimos_dados": """
+        select serie_id, max(data_referencia) as periodo
+        from gold.fct_observacao
+        group by serie_id
+        union all
+        select 'focus', max(data_coleta) from gold.mart_focus_expectativas
+        union all
+        select indice, max(periodo) from gold.mart_inflacao group by indice
+        union all
+        select 'pib', max(periodo) from gold.mart_pib
+    """,
 }
 
 
@@ -205,7 +219,10 @@ def renderizar(dados: dict) -> str:
 
 def gerar(saida: Path = SAIDA_PADRAO, settings: Settings | None = None) -> Path:
     settings = settings or carregar_settings()
-    html = renderizar(coletar_dados(Path(settings.duckdb_path)))
+    dados = coletar_dados(Path(settings.duckdb_path))
+    ultimos = {x["serie_id"]: x["periodo"] for x in dados.pop("ultimos_dados")}
+    dados["atualizacoes"] = calendario.montar(Lake(settings.lake_uri), ultimos, datetime.now(UTC))
+    html = renderizar(dados)
     saida.parent.mkdir(parents=True, exist_ok=True)
     saida.write_text(html, encoding="utf-8")
     return saida
