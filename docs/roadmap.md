@@ -12,37 +12,17 @@ com um resultado visível.
 - [x] Índice de difusão + recessões CODACE como referência
 - [x] DAG Airflow (TaskFlow, compatível com Airflow 2 e 3)
 - [x] Painel HTML estático gerado a partir dos marts gold (`pulso painel`)
-- [x] Terraform: Organization, SCPs, orçamentos, OIDC e baseline por ambiente (escrito, ainda não aplicado)
-- [x] CI: lint, testes, pipeline de ponta a ponta, `terraform validate`
+- [x] CI: lint, testes, pipeline de ponta a ponta
 - [x] `pulso atualizar`: ingestão + dbt + painel num comando; local como modo oficial ([ADR 0007](adr/0007-execucao-local-como-padrao.md))
 - [x] Docker: imagem do pipeline e Airflow 3 local com a DAG semanal ([ADR 0008](adr/0008-docker-e-airflow-local.md))
 
-## Fase 1: subir na AWS (opcional)
-
-> As fases 1, 2 e 5 só valem se o projeto for para a nuvem. Hoje ele roda localmente
-> ([ADR 0007](adr/0007-execucao-local-como-padrao.md)), e as fases 3 e 4 não dependem delas.
-
-- [ ] Aplicar `bootstrap` → `organization` → `envs/dev` (ver README, seção "Opcional: deploy na AWS")
-- [ ] Rodar `pulso executar` contra dev com `DBT_TARGET=dev` e corrigir diferenças de dialeto
-- [ ] Teste que compara o schema pyarrow do landing com as colunas do `catalogo.tf` ([ADR 0005](adr/0005-fronteira-terraform-dbt.md))
-- [ ] Workflow `pipeline.yml`: ingestão + `dbt build` semanal via OIDC (`github-deploy-<amb>`)
-
-## Fase 2: orquestração serverless (opcional)
-
-- [ ] Publicar a imagem `pulso` do `Dockerfile` no ECR e rodá-la como task ECS Fargate Spot
-- [ ] Trocar as tasks Python do DAG por `EcsRunTaskOperator`
-- [ ] Rodar o DAG no MWAA Serverless, disparado pelo EventBridge Scheduler toda terça
-      (o Focus sai na segunda)
-- [ ] Task semanal de manutenção Iceberg: `OPTIMIZE ... REWRITE DATA USING BIN_PACK` e `VACUUM`
-- [ ] Alerta de falha (SNS → e-mail)
-
-## Fase 3: mais sinais
+## Fase 1: mais sinais
 
 | Fonte | O que entra | Por que é difícil |
 |---|---|---|
 | IBGE SIDRA | Produção industrial (PIM), varejo (PMC), serviços (PMS); vintages antigas do PIB | Tabelas diferentes por pesquisa; o conector da 5932 já existe |
-| Novo CAGED | Saldo de empregos formais por mês | Arquivos grandes (FTP) → Fargate |
-| Receita Federal (CNPJ) | Abertura e fechamento de empresas por mês | ~5 GB zipados → Fargate + particionamento |
+| Novo CAGED | Saldo de empregos formais por mês | Arquivos grandes (FTP) |
+| Receita Federal (CNPJ) | Abertura e fechamento de empresas por mês | ~5 GB zipados; exige particionamento |
 | ONS | Carga de energia (proxy de atividade em tempo quase real) | Série diária, boa para nowcasting |
 | Tesouro Nacional | Curva de juros (inclinação 10a–1a: inversão antecede recessões) | Montar a curva a partir dos títulos |
 | ABECIP / FipeZap | Financiamento imobiliário e preço de imóveis | Planilhas sem API |
@@ -54,7 +34,7 @@ com um resultado visível.
 - [ ] Expedição de papelão ondulado (Empapel) e horas trabalhadas (CNI): só planilhas/PDF
 - [ ] Inclinação da curva de juros (DI longo − DI curto): o antecedente mais citado na literatura
 
-## Fase 4: horizonte de recessão
+## Fase 2: horizonte de recessão
 
 - [x] Teste de antecedência por horizonte (0/3/6/12 meses) com AUC: `mart_validacao_sinal`
 - [x] Índice de intensidade (z-score ajustado pela polaridade) comparado à difusão
@@ -63,9 +43,3 @@ com um resultado visível.
 - [ ] Modelo logístico/probit, só depois de haver antecedentes que de fato antecipem
       (ver [ADR 0006](adr/0006-validacao-do-sinal.md)); validação deixando uma recessão de fora por vez
 - [ ] Página no painel com a probabilidade e o desempenho histórico
-
-## Fase 5: painel público (opcional)
-
-- [ ] `pulso painel` lendo do Athena (via `pyathena`/`awswrangler`) no CI após o `dbt build` de prod
-- [ ] S3 privado + CloudFront com Origin Access Control
-- [ ] `dbt docs` publicado junto, com a linhagem

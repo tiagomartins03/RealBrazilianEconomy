@@ -49,7 +49,7 @@ src/pulso/
   cli.py            linha de comando (argparse): atualizar, ingerir, transformar, executar, painel
   config.py         configuração por variáveis de ambiente (PULSO_*), com padrões locais
   http.py           sessão HTTP com retentativas (5 tentativas, backoff exponencial, 429/5xx)
-  lake.py           leitura e escrita no lake (pyarrow.fs: disco local ou s3://)
+  lake.py           leitura e escrita no lake (pyarrow.fs)
   catalogo.py       lê o seed dim_serie.csv e diz quais séries cada fonte deve buscar
   ingestao.py       orquestra as fontes, as marcas d'água e a janela de revisão
   fontes/           um módulo por API: monta a URL, pagina e converte para tabela pyarrow
@@ -64,7 +64,7 @@ src/pulso/
 dbt/                projeto dbt (models, seeds, macros, testes)
 airflow/dags/       DAG semanal
 Dockerfile, compose.yaml   imagens e serviços Docker
-infra/terraform/    infraestrutura AWS (opcional, não aplicada)
+infra/terraform/    código de infraestrutura, não aplicado
 ```
 
 ## Ingestão
@@ -262,7 +262,7 @@ O `Dockerfile` tem dois alvos, construídos a partir do mesmo `uv.lock`:
 
 | Alvo | Base | Uso |
 |---|---|---|
-| `pulso` | `python:3.12-slim` | CLI do pipeline; candidata a tarefa no ECS Fargate |
+| `pulso` | `python:3.12-slim` | CLI do pipeline |
 | `airflow` | `apache/airflow:3.4.1-python3.12` | Airflow + o projeto num venv separado |
 
 As duas rodam com o mesmo usuário (uid 50000, grupo 0) e montam `data/` e `dashboard/build/` do
@@ -277,18 +277,4 @@ O GitHub Actions (`.github/workflows/ci.yml`) roda em todo push e pull request:
 | `python-dbt` | lint (ruff), testes (pytest) e o **pipeline de ponta a ponta** contra as APIs reais desde 2018, publicando o painel como artefato |
 | `dag-airflow` | a DAG importa no Airflow 3 mais recente, sem catchup e com retentativas |
 | `docker` | o `compose.yaml` é válido e a imagem `pulso` constrói e roda |
-| `terraform` | `fmt` e `validate` de todos os módulos, sem tocar na AWS |
-
-## Caminho para a nuvem (opcional)
-
-A infraestrutura AWS está escrita em Terraform e validada, mas não foi aplicada
-([ADR 0007](adr/0007-execucao-local-como-padrao.md)):
-
-- **Conta e governança:** AWS Organizations, com uma conta por ambiente (dev, qa, prod), SCPs e
-  orçamentos ([ADR 0001](adr/0001-multi-conta-com-organizations.md)).
-- **Lake na nuvem:** S3 + Glue + Athena, com tabelas Iceberg
-  ([ADR 0002](adr/0002-iceberg-autogerenciado.md), [ADR 0003](adr/0003-duckdb-local-athena-na-nuvem.md)).
-- **Mesmo código:** o lake aceita `s3://` (`PULSO_LAKE_URI`), e o dbt tem targets `dev`, `qa` e
-  `prod` para o Athena.
-- **Orquestração:** a imagem `pulso` rodaria no ECS Fargate Spot, orquestrada pelo MWAA
-  Serverless ([roadmap](roadmap.md)).
+| `terraform` | `fmt` e `validate` de todos os módulos |

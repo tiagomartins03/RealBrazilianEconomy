@@ -4,7 +4,7 @@ Este documento explica, passo a passo, como os dados públicos viram os dois ín
 (**difusão** e **intensidade**) e como eles são testados contra as recessões oficiais.
 Todos os números dos exemplos são reais, da execução de 11/12/2026.
 
-O cálculo inteiro é SQL no dbt e roda igual no DuckDB (local) e no Athena (AWS).
+O cálculo inteiro é SQL no dbt e roda no DuckDB.
 Nada usa IA nem modelo treinado: são médias, desvios padrão e contagens.
 
 ```

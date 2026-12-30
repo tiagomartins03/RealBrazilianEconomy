@@ -113,25 +113,20 @@ flowchart LR
     GOLD -->|pulso painel| PAINEL[Painel HTML estático]
 ```
 
-| Camada | Local (como roda hoje) | AWS (opcional, não aplicado) |
-|---|---|---|
-| Orquestração | `pulso atualizar`, à mão, ou Airflow no Docker (opcional) | Airflow no MWAA Serverless + EventBridge Scheduler (roadmap) |
-| Ingestão | Python (requests + pyarrow) | O mesmo código, em ECS Fargate Spot (roadmap) |
-| Armazenamento | `data/lake/` | S3, um bucket por conta |
-| Transformação | dbt-duckdb | dbt-athena, tabelas Iceberg no Glue |
-| Painel | `pulso painel` → HTML estático (ECharts) | O mesmo HTML no S3 + CloudFront (roadmap) |
-| Infraestrutura | — | Terraform, AWS Organizations, uma conta por ambiente |
+| Camada | Como roda |
+|---|---|
+| Orquestração | `pulso atualizar`, à mão, ou Airflow no Docker (opcional) |
+| Ingestão | Python (requests + pyarrow) |
+| Armazenamento | `data/lake/` |
+| Transformação | dbt-duckdb |
+| Painel | `pulso painel` → HTML estático (ECharts) |
 
 Decisões e trade-offs estão em [`docs/adr/`](docs/adr/):
 
-1. [Um ambiente por conta, com AWS Organizations](docs/adr/0001-multi-conta-com-organizations.md)
-2. [Iceberg autogerenciado em vez de S3 Tables](docs/adr/0002-iceberg-autogerenciado.md)
-3. [DuckDB local, Athena na nuvem](docs/adr/0003-duckdb-local-athena-na-nuvem.md)
-4. [Landing append-only e versões no dbt, em vez de snapshots](docs/adr/0004-landing-append-only-bitemporal.md)
-5. [O que é do Terraform e o que é do dbt](docs/adr/0005-fronteira-terraform-dbt.md)
-6. [Como validar o sinal de recessão (e por que ainda não há modelo logístico)](docs/adr/0006-validacao-do-sinal.md)
-7. [Execução local como modo principal; AWS como opcional](docs/adr/0007-execucao-local-como-padrao.md)
-8. [Docker e Airflow local como opção](docs/adr/0008-docker-e-airflow-local.md)
+- [0004: Landing append-only e versões no dbt, em vez de snapshots](docs/adr/0004-landing-append-only-bitemporal.md)
+- [0006: Como validar o sinal de recessão (e por que ainda não há modelo logístico)](docs/adr/0006-validacao-do-sinal.md)
+- [0007: Execução local como modo principal](docs/adr/0007-execucao-local-como-padrao.md)
+- [0008: Docker e Airflow local como opção](docs/adr/0008-docker-e-airflow-local.md)
 
 ## Comandos
 
@@ -203,71 +198,11 @@ dbt/                  projeto dbt (models/, seeds/, macros/, tests/)
 airflow/dags/         DAG semanal (roda pelo compose.yaml, perfil airflow)
 Dockerfile, compose.yaml   imagens pulso e airflow; Postgres do Airflow
 dashboard/build/      painel gerado (ignorado pelo git); template em src/pulso/painel.html
-infra/terraform/      opcional, não aplicado (ADR 0007)
-  bootstrap/          bucket do state (conta management)
-  organization/       Organization, OUs, contas, SCPs, orçamentos, OIDC do Terraform
-  modules/workload_baseline/   lake, Glue, Athena, OIDC do pipeline, orçamento por conta
-  envs/{dev,qa,prod}/          instâncias do módulo em cada conta
-.github/workflows/    ci.yml; terraform.yml (dev → qa → prod, só disparado à mão)
+infra/terraform/      código de infraestrutura, não aplicado; não é preciso para rodar o projeto
+.github/workflows/    CI
 docs/                 documentação, metodologia, ADRs e roadmap
 tests/                pytest
 ```
-
-## Opcional: deploy na AWS
-
-O projeto não precisa da AWS para rodar ([ADR 0007](docs/adr/0007-execucao-local-como-padrao.md)).
-Esta seção fica para quando valer a pena levar o pipeline para a nuvem.
-
-> ⚠️ **Leia antes.** Criar uma AWS Organization a partir de uma conta do plano gratuito
-> converte a conta para o plano pago, e os créditos promocionais podem deixar de valer.
-> Confira em **Billing → Free Tier / Credits** antes do passo 2. Se quiser preservar os
-> créditos, aplique só o `workload_baseline` numa conta única até eles expirarem
-> ([ADR 0001](docs/adr/0001-multi-conta-com-organizations.md)).
-
-Requisitos: Terraform ≥ 1.10 e AWS CLI v2, autenticado na conta management com um usuário
-administrativo temporário ou pelo Identity Center. Não crie chaves de acesso do root.
-
-```powershell
-# 1. Bucket do state (state local, uma vez só)
-cd infra/terraform/bootstrap
-terraform init; terraform apply
-
-# 2. Organization, contas e guardrails (revise o plan com calma: criar contas é irreversível por 90 dias)
-cd ../organization
-Copy-Item backend.hcl.example backend.hcl; Copy-Item terraform.tfvars.example terraform.tfvars  # e edite os dois
-terraform init -backend-config=backend.hcl
-terraform plan -out=tfplan; terraform apply tfplan
-
-# 3. Ambiente dev (repita para qa e prod, ou deixe o GitHub Actions fazer)
-cd ../envs/dev
-Copy-Item backend.hcl.example backend.hcl; Copy-Item terraform.tfvars.example terraform.tfvars
-terraform init -backend-config=backend.hcl
-terraform apply
-```
-
-Depois:
-
-- **IAM Identity Center**: ative no console da conta management. O Terraform não consegue criar a
-  instância. Dê a você mesmo acesso às três contas.
-- **GitHub**: crie os Environments `dev`, `qa` e `prod`, com aprovação obrigatória em `prod`, e as
-  variáveis listadas no topo de [`terraform.yml`](.github/workflows/terraform.yml).
-
-### Quanto custa
-
-Se for aplicado, com execução semanal e o volume atual (MBs):
-
-| Item | US$/mês |
-|---|---|
-| Organizations, IAM, Identity Center, SCPs, OIDC | 0 |
-| S3 (lake + state, < 1 GB) | < 0,05 |
-| Athena (US$ 5/TB lido; o workgroup corta consultas acima de 1 GB) | < 0,10 |
-| Glue Data Catalog (< 1 milhão de objetos) | 0 |
-| AWS Budgets (sem ações) | 0 |
-| MWAA Serverless + Fargate Spot (roadmap, ~10 min/semana) | ~ 0,50–2 |
-| **Total estimado** | **~ US$ 1–3** |
-
-Itens deixados de fora de propósito: NAT Gateway (~US$ 32/mês, bloqueado por SCP em
-dev/qa), chaves KMS próprias (US$ 1/mês cada), Control Tower e AWS Config.
 
 ## Status
 
@@ -279,12 +214,11 @@ O que funciona hoje, tudo localmente:
 - `dbt build`: 5 seeds, 23 modelos e 80 testes passando
 - Idempotência: uma segunda execução não cria versões duplicadas
 - Painel HTML com risco de recessão, PIB, atividade, inflação, CAGED, endividamento, situação dos
-  indicadores e Focus (`pulso atualizar`)
+  indicadores, Focus e agenda das fontes (`pulso atualizar`)
 - Docker e Airflow 3: a DAG semanal roda de ponta a ponta no `docker compose`
-- 50 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
+- 57 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
 
-O Terraform e o workflow de deploy estão escritos e validados, mas não foram aplicados: a AWS é
-opcional. O que falta está no [roadmap](docs/roadmap.md).
+O que falta está no [roadmap](docs/roadmap.md).
 
 ## Fontes dos dados
 
