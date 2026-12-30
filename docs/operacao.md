@@ -38,12 +38,12 @@ As fontes válidas para `--fonte` são `bcb_sgs`, `bcb_focus`, `ibge_sidra`, `ib
 ### Configuração
 
 Tudo tem padrão para uso local. As variáveis de ambiente só são necessárias para mudar os
-caminhos ou rodar na AWS.
+caminhos.
 
 | Variável | Padrão | Para quê |
 |---|---|---|
-| `PULSO_ENV` | `local` | `local`, `dev`, `qa` ou `prod`; escolhe o target do dbt |
-| `PULSO_LAKE_URI` | `data/lake` | caminho local ou `s3://bucket/prefixo` |
+| `PULSO_ENV` | `local` | ambiente; escolhe o target do dbt |
+| `PULSO_LAKE_URI` | `data/lake` | pasta do lake |
 | `PULSO_DUCKDB_PATH` | `data/warehouse/pulso.duckdb` | arquivo do DuckDB |
 | `PULSO_INICIO_HISTORICO` | `2000-01-01` | data mais antiga da primeira carga |
 

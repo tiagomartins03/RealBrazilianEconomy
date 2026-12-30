@@ -10,10 +10,6 @@ dependências dos dois brigam. No Docker (``docker compose --profile airflow up`
 ambiente virtual próprio, indicado pela variável ``PULSO_PYTHON``, e cada tarefa roda nele via
 ``@task.external_python``. Sem essa variável, as tarefas rodam no próprio Python do Airflow, o
 que serve para um worker que já tenha o pacote instalado (e para o teste da DAG no CI).
-
-Na AWS, o plano é trocar cada tarefa por um ``EcsRunTaskOperator`` (Fargate Spot) usando a
-imagem ``pulso`` do Dockerfile e orquestrar pelo MWAA Serverless. Confira as restrições de
-operadores e de formato de DAG do MWAA Serverless antes de migrar; veja docs/roadmap.md.
 """
 
 from __future__ import annotations

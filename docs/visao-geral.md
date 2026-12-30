@@ -155,6 +155,19 @@ Evolução semanal da mediana das projeções de cerca de 100 instituições par
 câmbio, no ano corrente e no seguinte. Ajuda a ver se o mercado está revisando para cima ou para
 baixo.
 
+## 11. Frequência de atualização das fontes
+
+Uma linha por indicador, da próxima divulgação mais perto para a mais distante:
+
+- **Dado mais recente no painel:** o período do último número disponível. "Há dado mais novo na
+  fonte" avisa que o IBGE já divulgou um período que o painel ainda não tem.
+- **Última atualização:** o dia da última divulgação antes de o painel ser gerado.
+- **Próxima atualização:** a data da próxima divulgação. As datas são das agendas oficiais do IBGE
+  e do Banco Central. Dólar e Novo CAGED não têm agenda para consultar e aparecem como
+  estimativa, assim como as divulgações que o órgão ainda não agendou.
+
+Se você abrir um painel antigo, as datas que já passaram aparecem com o aviso para atualizá-lo.
+
 ## Rodapé
 
 Mostra a data e a hora em que o painel foi gerado e os links de todas as fontes. O painel é

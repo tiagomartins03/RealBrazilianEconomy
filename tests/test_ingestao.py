@@ -53,6 +53,7 @@ def test_estado_por_fonte_migra_o_legado_e_nao_mistura_fontes(tmp_path, monkeypa
         ARQUIVO_ESTADO_LEGADO, {"bcb_sgs:selic": "2026-01-01", "ipeadata:x": "2026-02-01"}
     )
     vistos = {}
+    monkeypatch.setattr(ingestao.calendario, "atualizar", lambda *a: None)  # sem rede
 
     def ingestor(fonte, nova):
         def rodar(lake, settings, estado, agora):

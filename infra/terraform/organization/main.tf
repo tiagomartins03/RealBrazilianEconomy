@@ -8,7 +8,6 @@
 #
 # ATENÇÃO: criar a organização numa conta do plano gratuito converte a conta para o
 # plano pago de forma irreversível, e os créditos do Free Tier podem deixar de valer.
-# Leia docs/adr/0001-multi-conta-com-organizations.md antes do primeiro apply.
 
 resource "aws_organizations_organization" "this" {
   feature_set = "ALL"

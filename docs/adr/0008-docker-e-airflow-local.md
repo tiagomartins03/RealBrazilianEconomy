@@ -7,7 +7,7 @@
 O [ADR 0007](0007-execucao-local-como-padrao.md) deixou a DAG do Airflow só como referência,
 porque o Airflow não roda nativamente no Windows. Sem agendamento, o painel fica tão atual quanto
 a última vez em que alguém rodou `pulso atualizar`. O Docker Desktop resolve as duas coisas: roda
-o Airflow no Windows e dá uma imagem do pipeline que serve de base para o ECS Fargate (roadmap).
+o Airflow no Windows e dá uma imagem reproduzível do pipeline.
 
 Duas restrições guiaram o desenho:
 
@@ -45,5 +45,3 @@ o agendamento.
 - As views da camada bronze guardam o caminho dos Parquet de quem rodou o último `dbt build`
   (Windows ou contêiner). Isso não afeta o painel, que lê as tabelas gold, e cada `dbt build`
   recria as views.
-- A imagem `pulso` é a mesma que o roadmap prevê para o ECS Fargate. A troca das tarefas por
-  `EcsRunTaskOperator` passa a ser só de operador.

@@ -37,6 +37,21 @@ dado novo realmente aparece.
 Esses atrasos explicam por que o mês mais recente do risco de recessão começa com menos sinais
 avaliados: os indicadores divulgados mais tarde entram nas semanas seguintes.
 
+**Datas exatas no painel.** A seção "Frequência de atualização das fontes" mostra a última e a
+próxima divulgação de cada indicador (`src/pulso/calendario.py`). A agenda é buscada na ingestão
+de cada fonte e salva em `data/lake/_estado/calendario/<fonte>.json`; se a consulta falhar, vale a
+última salva.
+
+| Agenda | Origem | Indicadores |
+|---|---|---|
+| IBGE | `servicodados.ibge.gov.br/api/v3/calendario/{produto}` | IPCA, IPCA-15, PIM, PMC, PMS, PIB, desocupação |
+| Banco Central | arquivos `.ics` do [Calendário do BC](https://www.bcb.gov.br/acessoinformacao/calendariobc_ics) | Focus, Copom, IBC-Br, crédito, endividamento |
+| Ipeadata | data de atualização nos metadados da série | Novo CAGED (próxima: estimada, 30 dias depois) |
+| — | último dado recebido | dólar (próxima: estimada, dia útil seguinte) |
+
+Quando a agenda oficial ainda não traz a próxima data, o painel estima pelo intervalo típico (7, 30
+ou 91 dias) e marca como estimativa.
+
 ## Catálogo de séries (`dbt/seeds/dim_serie.csv`)
 
 O catálogo é a fonte da verdade do projeto. Cada linha diz de onde buscar a série e como
