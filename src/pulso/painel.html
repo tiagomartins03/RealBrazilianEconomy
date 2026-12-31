@@ -7,94 +7,154 @@
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
         integrity="sha384-Mx5lkUEQPM1pOJCwFtUICyX45KNojXbkWdYhkKUKsbv391mavbfoAmONbzkgYPzR"
         crossorigin="anonymous"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
 <style>
+  /* Amarelo e petróleo são fixos nos dois temas: abrem e fecham a página. */
   :root {
     color-scheme: light;
-    --surface-0: #f6f6f4;
+    --amarelo: #ffcb2e;
+    --amarelo-faixa: #f2b400;
+    --petroleo: #12343b;
+    --surface-0: #ffffff;
     --surface-1: #ffffff;
-    --border: #e4e4e0;
-    --grid: #ececec;
-    --text-primary: #191919;
-    --text-secondary: #666666;
-    --series-1: #257de0;
-    --series-2: #f47230;
-    --faixa: rgba(25, 25, 25, 0.07);
-    --faixa-texto: #8a8a8a;
+    --border: #c9d3d4;
+    --grid: #e6ebeb;
+    --text-primary: #12262b;
+    --text-secondary: #55686c;
+    --series-1: #00769b;
+    --series-2: #d97a00;
+    --faixa: rgba(18, 52, 59, 0.08);
+    --faixa-texto: #6b7c80;
     --good: #0b7a1f;
     --critical: #c62f30;
-    --warning: #9a6700;
-    --critical-fundo: rgba(198, 47, 48, 0.08);
+    --warning: #8a5a00;
+    --critical-fundo: rgba(198, 47, 48, 0.09);
+    --fonte: Archivo, "Segoe UI", Roboto, Arial, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --surface-0: #111111;
-      --surface-1: #191919;
-      --border: #2c2c2c;
-      --grid: #262626;
-      --text-primary: #efefef;
-      --text-secondary: #9c9c9c;
-      --series-1: #338ced;
-      --series-2: #e76624;
-      --faixa: rgba(255, 255, 255, 0.08);
-      --faixa-texto: #8a8a8a;
-      --good: #0aac23;
-      --critical: #eb6263;
+      --surface-0: #101d20;
+      --surface-1: #101d20;
+      --border: #36494d;
+      --grid: #21343a;
+      --text-primary: #eef3f3;
+      --text-secondary: #a3b3b6;
+      --series-1: #2f9db8;
+      --series-2: #d07a1c;
+      --faixa: rgba(255, 255, 255, 0.09);
+      --faixa-texto: #93a4a7;
+      --good: #35b34a;
+      --critical: #f07071;
       --warning: #fbb315;
-      --critical-fundo: rgba(235, 98, 99, 0.12);
+      --critical-fundo: rgba(240, 112, 113, 0.14);
     }
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body {
     margin: 0;
     background: var(--surface-0);
     color: var(--text-primary);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.5 var(--fonte);
+    overflow-x: clip;
   }
-  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
-  header h1 { margin: 0; font-size: 28px; letter-spacing: -0.01em; }
-  header p { margin: 4px 0 0; color: var(--text-secondary); }
-  h2 { font-size: 19px; margin: 0 0 4px; }
-  .nota { color: var(--text-secondary); margin: 0 0 16px; font-size: 14px; max-width: 760px; }
-  section {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 20px 20px 12px;
-    margin-top: 20px;
+  /* Faixas de ponta a ponta com o conteúdo limitado a 1240px. */
+  .topo, .numeros, .indice, main > section, footer {
+    padding-inline: max(20px, calc((100vw - 1240px) / 2));
   }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 24px; }
-  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  .tile .rotulo { color: var(--text-secondary); font-size: 13px; }
-  .tile .valor { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .tile .sub { color: var(--text-secondary); font-size: 13px; }
+  h1, h2, h3, .marca, .tile .valor, .validacao b, .dica .destaque { font-stretch: 80%; }
+
+  .topo { background: var(--amarelo); color: var(--petroleo); padding-top: 22px; }
+  .topo .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 24px; flex-wrap: wrap; }
+  .marca { margin: 0; font-size: 24px; font-weight: 800; }
+  #topo-gerado { font-size: 14px; }
+  h1 { margin: clamp(24px, 4vw, 48px) 0 14px; max-width: 17em; font-size: clamp(34px, 5.4vw, 68px); font-weight: 800;
+    line-height: 1; letter-spacing: -0.015em; text-wrap: balance; }
+  .topo .legenda { margin: 0 0 16px; max-width: 620px; }
+  #g-topo { display: block; width: 100vw; margin-inline: calc(-1 * max(20px, (100vw - 1240px) / 2)); height: clamp(220px, 30vw, 340px); }
+  #g-topo text { font: 600 14px var(--fonte); fill: var(--petroleo); }
+  #g-topo .ano { fill: #fff; font-weight: 500; }
+  #g-topo .agora { font-size: 34px; font-weight: 800; font-stretch: 80%; }
+
+  .numeros { background: var(--petroleo); color: #fff; padding-block: 8px 36px; }
+  .indice { background: var(--surface-0); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .indice div { display: flex; gap: 26px; overflow-x: auto; scrollbar-width: none; }
+  .indice a { flex: none; padding: 13px 0; color: var(--text-primary); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .indice a:hover { box-shadow: inset 0 -4px var(--amarelo); }
+  :focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
+
+  /* Cada seção: manchete à esquerda, explicação à direita, conteúdo na largura toda. */
+  main > section {
+    display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); column-gap: 48px;
+    padding-block: clamp(40px, 5vw, 72px); scroll-margin-top: 48px;
+  }
+  main > section + section::before { content: ""; grid-column: 1 / -1; height: 6px; background: var(--text-primary);
+    margin-top: calc(-1 * clamp(40px, 5vw, 72px)); margin-bottom: 28px; }
+  main > section > * { grid-column: 1 / -1; min-width: 0; }
+  main > section > h2 { grid-column: 1; }
+  main > section > h2 + .nota { grid-column: 2; max-width: none; margin-bottom: 28px; }
+  h2 { font-size: clamp(28px, 3.2vw, 42px); font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; margin: 0 0 16px; text-wrap: balance; }
+  h3 { font-weight: 700; }
+  .nota { color: var(--text-secondary); margin: 0 0 16px; font-size: 15px; max-width: 760px; }
+  .nota b { color: var(--text-primary); }
+  details { border-top: 1px solid var(--border); margin-top: 12px; }
+  summary { cursor: pointer; padding: 14px 0; font-weight: 700; font-size: 17px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; }
+  .tile .rotulo { font-weight: 600; }
+  .tile .valor { font-size: clamp(38px, 4.6vw, 60px); font-weight: 800; line-height: 1.1; color: var(--amarelo); }
+  .tile .sub { font-size: 14px; color: #c9d8da; }
   .grafico { width: 100%; height: 380px; }
   .controles { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
   select {
     font: inherit; color: var(--text-primary); background: var(--surface-1);
-    border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; min-width: 280px;
+    border: 1px solid var(--border); border-radius: 0; padding: 8px 10px; min-width: 280px; max-width: 100%;
   }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th { text-align: left; color: var(--text-secondary); font-weight: 500; border-bottom: 1px solid var(--border); padding: 8px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--text-secondary); font-weight: 600; font-size: 14px; border-bottom: 2px solid var(--text-primary); padding: 8px 10px; }
   td { border-bottom: 1px solid var(--grid); padding: 8px 10px; }
   td.num, th.num { text-align: right; }
-  tr.grupo td { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 16px; border-bottom: none; }
+  tr.grupo td { font-size: 17px; font-weight: 700; padding: 26px 10px 8px; border-bottom: 1px solid var(--border); }
+  .faisca { display: block; width: 120px; height: 26px; overflow: visible; }
   .status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .nowrap { white-space: nowrap; }
   .status.good { color: var(--good); }
   .status.critical { color: var(--critical); }
   .status.warning { color: var(--warning); }
   .status.neutro { color: var(--text-secondary); }
+  .validacao > div { border-top: 3px solid var(--text-primary); padding-top: 8px; flex: 1 1 180px; }
   .validacao { display: flex; gap: 32px; flex-wrap: wrap; margin: 4px 0 12px; }
-  .validacao b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .validacao div > b { font-size: 36px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .duas-colunas { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; }
   @media (max-width: 860px) { .duas-colunas { grid-template-columns: 1fr; } }
-  footer { color: var(--text-secondary); font-size: 13px; margin-top: 28px; }
-  footer a { color: inherit; }
+  /* A última seção volta ao amarelo da abertura, com texto escuro nos dois temas. */
+  #fontes { background: var(--amarelo); color: var(--petroleo); color-scheme: light; --text-primary: #12343b;
+    --text-secondary: #3f4a35; --border: #12343b; --grid: rgba(18, 52, 59, 0.22); --warning: #7a1f12; }
+  footer { background: var(--petroleo); color: #c9d8da; font-size: 14px; padding-block: 28px 40px; }
+  footer a { color: #fff; }
+  @media (max-width: 860px) {
+    main > section { grid-template-columns: minmax(0, 1fr); }
+    main > section > h2 + .nota { grid-column: 1; }
+    .duas-colunas { grid-template-columns: minmax(0, 1fr) !important; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    table { display: block; overflow-x: auto; }
+    select { min-width: 0; }
+  }
+  /* No celular, a avaliação importa mais que o minigráfico. */
+  @media (max-width: 600px) {
+    table.situacao th:nth-child(4), table.situacao td:nth-child(4) { display: none; }
+    table.situacao th, table.situacao td { padding-inline: 5px; font-size: 14px; }
+  }
   .rolagem { overflow-x: auto; }
+  table.governos td:first-child { min-width: 170px; }
+  table.governos .atual { font-weight: 700; background: var(--faixa); }
+  table.governos .depois td { border-top: 2px solid var(--text-primary); }
   table.atividade th, table.atividade td { white-space: nowrap; }
   table.atividade thead th { text-align: right; }
-  table.atividade thead th:first-child { text-align: left; }
+  table.atividade thead tr.anos th:first-child { text-align: left; }
   table.atividade tr.anos th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom-color: var(--grid); }
   table.atividade .divisa { border-left: 1px solid var(--border); }
   table.atividade tbody + tbody tr:first-child td { border-top: 1px solid var(--border); }
@@ -113,7 +173,7 @@
   .dica {
     position: fixed; z-index: 10; width: 340px; pointer-events: none;
     background: var(--surface-1); color: var(--text-primary);
-    border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 10px;
+    border: 1px solid var(--border); border-top: 6px solid var(--amarelo); padding: 14px 16px 10px;
     box-shadow: 0 8px 28px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45;
     visibility: hidden;
   }
@@ -131,28 +191,36 @@
   .manchete .acima { color: var(--critical); font-weight: 600; }
   .manchete .dentro { color: var(--good); font-weight: 600; }
   .filtro-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px;
-    border: 1px solid var(--border); border-radius: 999px; background: var(--faixa); color: var(--text-primary); }
+    border: 1px solid var(--border); background: var(--faixa); color: var(--text-primary); }
   .filtro-chip button { font: inherit; font-size: 12px; color: var(--text-secondary); background: none;
     border: 0; border-radius: 999px; padding: 2px 8px; cursor: pointer; }
   .filtro-chip button:hover { color: var(--text-primary); background: var(--surface-1); }
-  .alterna { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .alterna { display: inline-flex; border: 1px solid var(--border); overflow: hidden; }
   .alterna button { font: inherit; font-size: 13px; color: var(--text-secondary); background: var(--surface-1);
     border: 0; padding: 5px 12px; cursor: pointer; }
-  .alterna button[aria-pressed="true"] { background: var(--faixa); color: var(--text-primary); font-weight: 600; }
+  .alterna button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); font-weight: 600; }
   .erro { padding: 16px; border: 1px solid var(--critical); border-radius: 8px; color: var(--critical); }
 </style>
 </head>
 <body>
+<header>
+  <div class="topo">
+    <div class="linha"><p class="marca">Pulso Econômico</p><span id="topo-gerado"></span></div>
+    <h1 id="manchete">Como está a economia brasileira</h1>
+    <p class="legenda">Quanto maior a mancha, mais sinais antecedentes da economia estão piorando (média de 3 meses).
+      As faixas marcam as recessões oficiais.</p>
+    <svg id="g-topo" role="img" aria-label="Parte dos sinais antecedentes que está piorando, desde 2004"></svg>
+  </div>
+  <div class="numeros"><div class="tiles" id="tiles"></div></div>
+</header>
+<nav class="indice" aria-label="Seções"><div>
+  <a href="#risco">Recessão</a><a href="#pib">PIB</a><a href="#atividade">Atividade</a><a href="#inflacao">Inflação</a>
+  <a href="#emprego">Emprego</a><a href="#dividas">Dívidas</a><a href="#situacao">Todos os indicadores</a>
+  <a href="#serie">Série histórica</a><a href="#focus">Expectativas</a><a href="#fontes">Próximas divulgações</a>
+</div></nav>
 <main>
-  <header>
-    <h1>Pulso Econômico</h1>
-    <p>Como está a economia brasileira e para onde ela aponta. Dados públicos do Banco Central e do IBGE. <span id="topo-gerado"></span> <a href="#fontes" style="color:inherit">Ver quando cada fonte atualiza</a>.</p>
-  </header>
-
-  <div class="tiles" id="tiles"></div>
-
-  <section>
-    <h2>Risco de recessão</h2>
+  <section id="risco">
+    <h2 id="h-risco">Risco de recessão</h2>
     <p class="nota">
       Um termômetro que tenta avisar quando a economia brasileira está entrando em <b>recessão</b>, isto é, num
       período em que a atividade encolhe por vários meses seguidos, como em 2008–09, 2014–16 e na pandemia.
@@ -171,16 +239,16 @@
     </div>
     <div id="g-risco" class="grafico" role="img" aria-label="Índice de risco de recessão ao longo do tempo"></div>
 
-    <h3 style="font-size:16px;margin:20px 0 4px">Quando acender o alerta? As faixas de risco</h3>
+    <details><summary>Quando acender o alerta? As faixas de risco</summary>
     <p class="nota" id="faixas-nota"></p>
     <table>
       <thead><tr><th>Faixa</th><th>Valor da linha</th><th>Por que este corte</th>
         <th class="num">Acertos: meses de recessão em que o alerta acendeu</th>
         <th class="num">Alarmes falsos: meses normais em que acendeu</th></tr></thead>
       <tbody id="t-faixas"></tbody>
-    </table>
+    </table></details>
 
-    <h3 style="font-size:16px;margin:20px 0 4px">O termômetro funciona? Teste com as recessões de verdade</h3>
+    <details><summary>O termômetro funciona? Teste com as recessões de verdade</summary>
     <p class="nota">
       Para cada pergunta abaixo, separamos os meses do passado em “sim” e “não”. Por exemplo, para
       “recessão começa em até 6 meses?”, um mês “sim” é um mês normal seguido de uma recessão em até 6 meses.
@@ -194,11 +262,11 @@
         <th class="num">Nota: quantos sinais pioram</th><th class="num">Nota: quão forte é a piora</th>
         <th>Leitura</th></tr></thead>
       <tbody id="t-validacao"></tbody>
-    </table>
+    </table></details>
   </section>
 
-  <section>
-    <h2>PIB trimestral (IBGE)</h2>
+  <section id="pib">
+    <h2 id="h-pib">PIB trimestral (IBGE)</h2>
     <p class="nota">
       Contas Nacionais Trimestrais: os números divulgados no dia do PIB, já com as revisões que o IBGE
       faz nos trimestres anteriores. <span id="pib-trimestre"></span>
@@ -219,8 +287,8 @@
     </div>
   </section>
 
-  <section>
-    <h2>Indicadores de atividade econômica</h2>
+  <section id="atividade">
+    <h2 id="h-atividade">Indicadores de atividade econômica</h2>
     <p class="nota">
       Variação (%) dos índices com ajuste sazonal. Nas colunas de mês, contra o mês anterior; nas de
       trimestre, a média dos três meses contra a do trimestre anterior. Em vermelho, variação negativa;
@@ -230,8 +298,8 @@
     <div class="rolagem"><table class="atividade" id="t-atividade"></table></div>
   </section>
 
-  <section>
-    <h2>Inflação: IPCA e IPCA-15</h2>
+  <section id="inflacao">
+    <h2 id="h-inflacao">Inflação: IPCA e IPCA-15</h2>
     <p class="nota">
       O IPCA é o índice oficial; o IPCA-15 é a prévia, com preços coletados de meados do mês anterior a meados do
       mês de referência. Barras: variação no mês. Linha: acumulado no ano. A meta do Banco Central é medida no
@@ -252,7 +320,7 @@
     <p class="manchete" id="infl-manchete"></p>
     <div id="g-inflacao" class="grafico" style="height:420px" role="img" aria-label="Inflação mensal e acumulada no ano"></div>
 
-    <h3 style="font-size:16px;margin:20px 0 4px" id="infl-titulo-pesou">O que pesou no bolso</h3>
+    <h3 style="font-size:24px;margin:36px 0 4px" id="infl-titulo-pesou">O que pesou no bolso</h3>
     <p class="nota">
       <b>Impacto</b> = variação do preço × peso do item no orçamento das famílias: quantos pontos percentuais do índice
       vieram de cada item. Um item caro que subiu pouco pode pesar mais que um barato que subiu muito.
@@ -263,7 +331,7 @@
         <p class="nota" style="margin:6px 0 4px"><b>Impacto por grupo</b> (p.p.<span id="infl-grupos-periodo"></span>).
           Clique num grupo para ver os itens dele.</p>
         <div id="infl-filtro" class="nota" style="margin:0 0 4px;min-height:28px"></div>
-        <div id="g-infl-grupos" class="grafico" style="height:340px" role="img" aria-label="Impacto de cada grupo no índice"></div>
+        <div id="g-infl-grupos" class="grafico" style="height:560px" role="img" aria-label="Impacto de cada grupo no índice"></div>
       </div>
       <div>
         <div class="controles" style="justify-content:space-between">
@@ -283,10 +351,10 @@
     </div>
   </section>
 
-  <section>
-    <h2>Mercado de trabalho formal (Novo CAGED)</h2>
+  <section id="emprego">
+    <h2 id="h-emprego">Mercado de trabalho formal (Novo CAGED)</h2>
     <p class="nota">
-      Empregos com carteira assinada, do Ministério do Trabalho (via Ipeadata). <b>Saldo</b> = admissões
+      Empregos com carteira assinada, do Ministério do Trabalho (direto do MTE ou via Ipeadata, o que atualizar antes). <b>Saldo</b> = admissões
       menos desligamentos. Os números não têm ajuste sazonal (dezembro, por exemplo, é sempre negativo), por
       isso a comparação é com o mesmo mês do ano anterior e com o acumulado em 12 meses. Inclui as declarações
       entregues fora do prazo, o que revisa os meses recentes. <span id="caged-periodo"></span>
@@ -302,10 +370,36 @@
         <div id="g-caged-saldo" class="grafico" role="img" aria-label="Saldo de empregos formais por mês"></div>
       </div>
     </div>
+
+    <h3 style="font-size:28px;line-height:1.15;margin:36px 0 8px" id="gov-titulo">Emprego com ajuste sazonal: o momento atual e o de governos que enfrentaram recessão</h3>
+    <p class="nota">
+      Vagas criadas ou perdidas em cada mês, sem o efeito das épocas do ano. As linhas são alinhadas pelo mês do
+      segundo turno da eleição: a do governo que enfrentou a recessão e a de 2026. A área cinza é a recessão daquele
+      governo, segundo o CODACE.
+    </p>
+    <div class="controles">
+      <label for="sel-gov" class="nota" style="margin:0">Comparar 2026 com</label>
+      <select id="sel-gov" style="min-width:0"></select>
+      <label for="sel-gov-medida" class="nota" style="margin:0">Medida</label>
+      <select id="sel-gov-medida" style="min-width:0">
+        <option value="vagas">Vagas</option>
+        <option value="pct">% do total de empregos</option>
+      </select>
+    </div>
+    <p class="manchete" id="gov-leitura"></p>
+    <div id="g-gov" class="grafico" style="height:440px" role="img" aria-label="Variação mensal do emprego formal com ajuste sazonal, em meses desde o segundo turno"></div>
+    <h3 style="font-size:20px;margin:28px 0 4px">Como estava a economia no mesmo momento de cada governo</h3>
+    <p class="nota">Cada linha usa o mês mais recente já divulgado em 2026 e o mês equivalente de cada governo. “–” indica que a série do indicador começa depois daquela data.</p>
+    <table class="governos" id="t-gov"></table>
+    <p class="nota" style="margin-top:12px;max-width:none">
+      Fonte: Ministério do Trabalho e Banco Central (série 28784, estoque de empregos formais com ajuste sazonal), IBGE.
+      O CAGED mudou de método em 2020, então a comparação com os governos anteriores é aproximada. O Banco Central refaz
+      o ajuste todo mês, e os números recentes mudam. Ter um ponto de partida parecido não significa que o caminho será o mesmo.
+    </p>
   </section>
 
-  <section>
-    <h2>Endividamento das famílias</h2>
+  <section id="dividas">
+    <h2 id="h-dividas">Endividamento das famílias</h2>
     <p class="nota">
       Dívidas das famílias com bancos e financeiras (Sistema Financeiro Nacional), em relação à renda
       disponível delas. <b>Endividamento</b>: saldo das dívidas sobre a renda dos últimos 12 meses.
@@ -326,20 +420,20 @@
     </div>
   </section>
 
-  <section>
-    <h2>Situação atual de cada indicador</h2>
+  <section id="situacao">
+    <h2 id="h-situacao">Situação atual de cada indicador</h2>
     <p class="nota">
       Direção da média móvel de 3 períodos, padronizada pela própria volatilidade histórica da série.
       “Avaliação” considera se subir é bom ou ruim para a economia (ex.: desemprego subindo = piorando).
     </p>
     <table class="situacao">
-      <thead><tr><th>Indicador</th><th>Período</th><th class="num">Valor</th><th>Direção</th><th>Avaliação</th></tr></thead>
+      <thead><tr><th>Indicador</th><th>Período</th><th class="num">Valor</th><th>Últimos 24 períodos</th><th>Direção</th><th>Avaliação</th></tr></thead>
       <tbody id="t-situacao"></tbody>
     </table>
   </section>
 
-  <section>
-    <h2>Série histórica</h2>
+  <section id="serie">
+    <h2 id="h-serie">Série histórica</h2>
     <div class="controles">
       <label for="sel-serie" class="nota" style="margin:0">Indicador</label>
       <select id="sel-serie"></select>
@@ -348,8 +442,8 @@
     <div id="g-serie" class="grafico" role="img" aria-label="Série histórica do indicador escolhido"></div>
   </section>
 
-  <section>
-    <h2>Expectativas do mercado (Boletim Focus)</h2>
+  <section id="focus">
+    <h2 id="h-focus">Expectativas do mercado (Boletim Focus)</h2>
     <p class="nota">Mediana das projeções de cerca de 100 instituições, para o ano corrente e o seguinte. Última coleta de cada semana.</p>
     <div class="controles">
       <label for="sel-focus" class="nota" style="margin:0">Indicador</label>
@@ -373,20 +467,20 @@
     </table></div>
   </section>
 
-  <footer>
-    <span id="rodape"></span><br>
-    Fontes: <a href="https://www3.bcb.gov.br/sgspub/">BCB/SGS</a>,
-    <a href="https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/aplicacao#!/recursos">BCB/Focus</a>,
-    IBGE/SIDRA: <a href="https://sidra.ibge.gov.br/tabela/5932">Contas Nacionais Trimestrais</a>,
-    <a href="https://sidra.ibge.gov.br/pesquisa/pim-pf-brasil/tabelas">PIM-PF</a>,
-    <a href="https://sidra.ibge.gov.br/pesquisa/pmc/tabelas">PMC</a>,
-    <a href="https://sidra.ibge.gov.br/pesquisa/pms/tabelas">PMS</a>,
-    <a href="https://sidra.ibge.gov.br/tabela/7060">IPCA</a>, <a href="https://sidra.ibge.gov.br/tabela/7062">IPCA-15</a>;
-    <a href="https://www.ipeadata.gov.br/">Ipeadata</a> (Novo CAGED/MTE),
-    <a href="https://portalibre.fgv.br/codace">CODACE/FGV IBRE</a>.
-    Indicador descritivo, não é previsão nem recomendação.
-  </footer>
 </main>
+<footer>
+  <span id="rodape"></span><br>
+  Fontes: <a href="https://www3.bcb.gov.br/sgspub/">BCB/SGS</a>,
+  <a href="https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/aplicacao#!/recursos">BCB/Focus</a>,
+  IBGE/SIDRA: <a href="https://sidra.ibge.gov.br/tabela/5932">Contas Nacionais Trimestrais</a>,
+  <a href="https://sidra.ibge.gov.br/pesquisa/pim-pf-brasil/tabelas">PIM-PF</a>,
+  <a href="https://sidra.ibge.gov.br/pesquisa/pmc/tabelas">PMC</a>,
+  <a href="https://sidra.ibge.gov.br/pesquisa/pms/tabelas">PMS</a>,
+  <a href="https://sidra.ibge.gov.br/tabela/7060">IPCA</a>, <a href="https://sidra.ibge.gov.br/tabela/7062">IPCA-15</a>;
+  <a href="https://www.ipeadata.gov.br/">Ipeadata</a> e <a href="https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/estatisticas-trabalho">MTE</a> (Novo CAGED),
+  <a href="https://portalibre.fgv.br/codace">CODACE/FGV IBRE</a>.
+  Indicador descritivo, não é previsão nem recomendação.
+</footer>
 <div class="dica" id="dica" role="tooltip" aria-hidden="true"></div>
 
 <script>
@@ -419,17 +513,19 @@ const tema = () => ({
 
 const series = Object.fromEntries(D.series.map((s) => [s.serie_id, s]));
 
+const FONTE = cor("--fonte");
+
 // Opções comuns: eixos discretos, grade recessiva, tooltip com crosshair.
 function base(t) {
   return {
     backgroundColor: "transparent",
-    textStyle: { fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif", color: t.texto2 },
+    textStyle: { fontFamily: FONTE, color: t.texto2 },
     grid: { left: 8, right: 96, top: 36, bottom: 28, containLabel: true },
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "line", lineStyle: { color: t.texto2, width: 1 } },
       backgroundColor: t.superficie, borderColor: t.borda, textStyle: { color: t.texto, fontSize: 13 },
-      extraCssText: "box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px;",
+      extraCssText: "box-shadow: 0 4px 16px rgba(0,0,0,.16); border-radius: 0;",
     },
     xAxis: {
       type: "time",
@@ -482,15 +578,12 @@ function grafico(id) {
 
 // ---------- tiles ----------
 function renderTiles() {
-  const ult = D.risco[D.risco.length - 1];
   const focus = (ind) => {
     const pts = D.focus.filter((f) => f.indicador === ind && f.horizonte === "corrente");
     return pts[pts.length - 1];
   };
   const pib = focus("PIB Total"), selic = focus("Selic"), ipca = focus("IPCA");
   const tiles = [
-    { rotulo: "Risco de recessão (sinais piorando, média 3 meses)", valor: pct(ult.indice_difusao_mm3),
-      sub: `Faixa ${FAIXAS[faixaDe(ult.indice_difusao_mm3, "difusao")] ?? "–"} · ${ult.indicadores_piorando} de ${ult.indicadores_avaliados} sinais antecedentes piorando em ${mesAno(ult.periodo)}` },
     pibTotal.length && { rotulo: `PIB do ${trimestre(pibTotal.at(-1).periodo)} (IBGE)`, valor: pctSinal(pibTotal.at(-1).var_tri_anterior),
       sub: `contra o trimestre anterior; ${pctSinal(pibTotal.at(-1).var_ano_anterior)} contra um ano antes` },
     pib && { rotulo: `PIB esperado para ${pib.ano_referencia}`, valor: num(pib.mediana, 2) + "%",
@@ -506,6 +599,76 @@ function renderTiles() {
 
   renderValidacao();
   renderFaixas();
+}
+
+// ---------- abertura ----------
+const NOME_FAIXA = { alto: "alto", atencao: "em atenção", baixo: "baixo" };
+const titulo = (id, texto) => { document.getElementById(id).textContent = texto; };
+// A menos de 2 pontos da linha seguinte, "baixo" ou "em atenção" sozinho passaria uma segurança que
+// o número não tem.
+function textoFaixa(v) {
+  const faixa = faixaDe(v, "difusao"), f = faixas.difusao;
+  if (!faixa) return null;
+  if (faixa === "baixo" && f.corte_atencao - v < 2) return "baixo, no limite da atenção";
+  if (faixa === "atencao" && f.corte_alto - v < 2) return "em atenção, no limite do alto";
+  return NOME_FAIXA[faixa];
+}
+const verboPib = (v) => (v > 0 ? `cresceu ${num(v, 1)}%` : v < 0 ? `caiu ${num(-v, 1)}%` : "ficou estável");
+
+function renderManchetes() {
+  const r = D.risco.at(-1), faixa = textoFaixa(r.indice_difusao_mm3);
+  const pib = pibTotal.at(-1);
+  if (faixa) {
+    titulo("manchete", (pib ? `PIB ${verboPib(pib.var_tri_anterior)} no ${trimestre(pib.periodo)}. ` : "") +
+      `Risco de recessão está ${faixa}.`);
+    titulo("h-risco", `${pct(r.indice_difusao_mm3)} dos sinais pioram: risco ${faixa}`);
+  }
+  if (pib) titulo("h-pib", `PIB ${verboPib(pib.var_tri_anterior)} no ${trimestre(pib.periodo)}`);
+
+  const mensal = D.atividade.filter((a) => a.frequencia === "M" && D.atividade_linhas.some((l) => l.serie_id === a.serie_id));
+  const mes = mensal.map((a) => a.periodo).sort().at(-1);
+  if (mes) {
+    const doMes = mensal.filter((a) => a.periodo === mes), quedas = doMes.filter((a) => a.variacao_pct < 0).length;
+    titulo("h-atividade", `Atividade: ${quedas} de ${doMes.length} índices caíram em ${mesAno(mes)}`);
+  }
+  const saldo = (caged.caged_saldo || []).at(-1);
+  if (saldo) titulo("h-emprego", `Emprego formal: ${saldo.valor < 0 ? "perda" : "ganho"} de ` +
+    `${pessoas(Math.abs(saldo.valor))} vagas em ${mesAno(saldo.periodo)}`);
+  const divida = ultimoDe("endividamento_familias");
+  if (divida) titulo("h-dividas", `Famílias devem ${num(divida.valor, 1)}% do que ganham em um ano`);
+  const n = (a) => D.situacao.filter((x) => x.avaliacao === a).length;
+  titulo("h-situacao", `${n("piorando")} indicadores piorando, ${n("melhorando")} melhorando, ${n("estavel")} estáveis`);
+}
+
+// O índice de risco como uma mancha que sangra pela esquerda e emenda na faixa de números.
+function renderTopo() {
+  const svg = document.getElementById("g-topo"), L = svg.clientWidth, A = svg.clientHeight;
+  const pts = D.risco.filter((r) => r.indice_difusao_mm3 != null);
+  if (!pts.length || !L) return;
+  const margem = L < 700 ? 106 : Math.max(130, (L - 1240) / 2 + 110), topo = 34;
+  const t0 = paraData(pts[0].periodo).getTime(), t1 = paraData(pts.at(-1).periodo).getTime();
+  const x = (iso) => Math.max(0, (paraData(iso).getTime() - t0) / (t1 - t0) * (L - margem));
+  const y = (v) => topo + (1 - v / 100) * (A - topo - 30);
+  const ult = pts.at(-1);
+  const recessoes = D.recessoes.filter((r) => paraData(r.fim).getTime() > t0).map((r) => {
+    const a = x(r.inicio), b = x(r.fim), i = r.inicio.slice(0, 4), f = r.fim.slice(0, 4);
+    return `<rect x="${a}" width="${Math.max(3, b - a)}" height="${A}" fill="var(--amarelo-faixa)"/>
+      <text x="${(a + b) / 2}" y="20" text-anchor="middle">${i === f ? i : `${i}–${f.slice(2)}`}</text>`;
+  }).join("");
+  const anos = [];
+  for (let a = Math.ceil(Number(pts[0].periodo.slice(0, 4)) / 5) * 5; a <= Number(ult.periodo.slice(0, 4)); a += 5) {
+    const px = x(`${a}-01-01`);
+    if (px > 20) anos.push(`<text class="ano" x="${px}" y="${A - 9}" text-anchor="middle">${a}</text>`);
+  }
+  const area = pts.map((p) => `${x(p.periodo).toFixed(1)},${y(p.indice_difusao_mm3).toFixed(1)}`).join("L");
+  const fim = x(ult.periodo), alt = y(ult.indice_difusao_mm3);
+  svg.setAttribute("viewBox", `0 0 ${L} ${A}`);
+  svg.innerHTML = `${recessoes}
+    <path d="M0,${A}L${area}L${fim},${y(0)}H${L}V${A}Z" fill="var(--petroleo)"/>
+    ${anos.join("")}
+    <circle cx="${fim}" cy="${alt}" r="7" fill="var(--petroleo)" stroke="var(--amarelo)" stroke-width="3"/>
+    <text class="agora" x="${fim + 14}" y="${alt + 4}">${pct(ult.indice_difusao_mm3)}</text>
+    <text x="${fim + 14}" y="${alt + 24}">${mesAno(ult.periodo)}</text>`;
 }
 
 // ---------- validação ----------
@@ -716,7 +879,7 @@ function renderPibComponentes(t) {
       value: p[col],
       itemStyle: {
         color: t.s1,
-        borderRadius: p[col] >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4],
+        borderRadius: 0,
         opacity: p.componente_id === "pib" ? 1 : 0.75,
       },
       label: {
@@ -877,7 +1040,7 @@ function desenharBarrasAtividade(l, col) {
         itemStyle: {
           color: p.variacao_pct < 0 ? t.alerta : t.s1,
           opacity: !col || p.periodo === col.periodo ? 1 : 0.35,
-          borderRadius: p.variacao_pct >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2],
+          borderRadius: 0,
         },
       })),
     }],
@@ -895,17 +1058,30 @@ const AVALIACAO = {
   estavel: '<span class="status neutro">● estável</span>',
 };
 
+// Minigráfico da linha: só a forma dos últimos 24 períodos; os números estão no tooltip.
+function faisca(s) {
+  const v = (porSerie[s.serie_id] || []).filter((p) => p.periodo <= s.periodo && p.valor != null).slice(-24).map((p) => p.valor);
+  if (v.length < 2) return "";
+  const min = Math.min(...v), alt = Math.max(...v) - min;
+  const xy = v.map((n, i) => [(i / (v.length - 1)) * 116, alt ? 23 - ((n - min) / alt) * 20 : 13]);
+  const [x, y] = xy.at(-1);
+  return `<svg class="faisca" viewBox="0 0 120 26" aria-hidden="true">
+    <polyline points="${xy.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"/>
+    <circle cx="${x}" cy="${y}" r="3.5" fill="var(--series-1)"/></svg>`;
+}
+
 function renderSituacao() {
   const linhas = [];
   for (const tipo of ORDEM_TIPO) {
     const doTipo = D.situacao.filter((s) => series[s.serie_id].tipo_indicador === tipo)
       .sort((a, b) => series[a.serie_id].nome.localeCompare(series[b.serie_id].nome, "pt-BR"));
     if (!doTipo.length) continue;
-    linhas.push(`<tr class="grupo"><td colspan="5">${TITULO_TIPO[tipo]}</td></tr>`);
+    linhas.push(`<tr class="grupo"><td colspan="6">${TITULO_TIPO[tipo]}</td></tr>`);
     for (const s of doTipo) {
       const meta = series[s.serie_id];
       linhas.push(`<tr tabindex="0" data-serie="${s.serie_id}"><td>${meta.nome}</td><td>${mesAno(s.periodo)}</td>
         <td class="num">${fmtValor(s.valor, meta.unidade)}</td>
+        <td>${faisca(s)}</td>
         <td>${SETA[s.direcao] ?? "–"}</td><td>${AVALIACAO[s.avaliacao] ?? "–"}</td></tr>`);
     }
   }
@@ -1130,6 +1306,8 @@ function renderInflacao(t) {
     `${NOME_INDICE[infl.indice]} de ${mesAno(sel.periodo)}: <b>${num(sel.variacao_mensal, 2)}%</b> no mês, ` +
     `<b>${num(sel.variacao_ano, 2)}%</b> no ano e <b>${num(doze, 2)}%</b> em 12 meses${situacao}.`;
 
+  titulo("h-inflacao", `Inflação em 12 meses: ${num(doze, 2)}% no ${NOME_INDICE[infl.indice]} de ${mesAno(sel.periodo)}`);
+
   const porMes = Object.fromEntries(doAno.map((p) => [paraData(p.periodo).getMonth(), p]));
   const meses = [...Array(12).keys()];
   const mesSel = paraData(sel.periodo).getMonth();
@@ -1170,7 +1348,7 @@ function renderInflacao(t) {
   const corte = (y, cor, rotulo) => ({ yAxis: y, lineStyle: { color: cor, type: "dashed", width: 1.5 },
     label: { formatter: rotulo, color: cor, fontSize: 11, fontWeight: 600, position: "end" } });
   opt.series = [
-    { name: "Variação mensal", type: "bar", barMaxWidth: 34,
+    { name: "Variação mensal", type: "bar", barMaxWidth: 34, itemStyle: { color: t.s1 },
       data: meses.map((m) => { const v = porMes[m]?.variacao_mensal;
         if (v == null) return null;
         // Valor sobre a barra (abaixo, quando negativa). Se o ponto do acumulado cai logo acima
@@ -1260,7 +1438,7 @@ function renderGruposInflacao(t) {
   opt.series = [{ type: "bar", barCategoryGap: "30%", cursor: "pointer", data: grupos.map((x) => ({
     value: x[col],
     itemStyle: { color: x[col] < 0 ? t.alerta : t.s1, opacity: infl.grupo && x.nome !== infl.grupo ? 0.3 : 1,
-      borderRadius: x[col] >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
+      borderRadius: 0 },
     label: { show: true, position: x[col] >= 0 ? "right" : "left", color: t.texto, fontSize: 12,
       opacity: infl.grupo && x.nome !== infl.grupo ? 0.5 : 1, formatter: () => sinal(x[col], 2) },
   })) }];
@@ -1381,9 +1559,134 @@ function renderCagedSaldo(t) {
   opt.series = [{
     name: "Saldo", type: "bar", barMaxWidth: 8,
     data: pts.map((p) => ({ value: [p.periodo, p.valor],
-      itemStyle: { color: p.valor < 0 ? t.alerta : t.s1, borderRadius: p.valor >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2] } })),
+      itemStyle: { color: p.valor < 0 ? t.alerta : t.s1, borderRadius: 0 } })),
   }];
   grafico("g-caged-saldo").setOption(opt, true);
+}
+
+// ---------- governos que enfrentaram recessão ----------
+// `eleicao` é o mês do segundo turno que elegeu o governo; `recessao`, o começo da recessão do
+// CODACE que ele enfrentou. O governo FHC fica de fora: foi eleito em 1998 no primeiro turno e a
+// série começa em 2000.
+const ATUAL = { nome: "Atual", eleicao: "2026-10-01" };
+const GOVERNOS = [
+  { nome: "Dilma", eleicao: "2014-10-01", recessao: "2014-04-01" },
+  { nome: "Lula 1", eleicao: "2002-10-01", recessao: "2003-01-01" },
+  { nome: "Lula 2", eleicao: "2006-10-01", recessao: "2008-10-01" },
+  { nome: "Bolsonaro", eleicao: "2018-10-01", recessao: "2020-01-01" },
+];
+const JANELA_GOV = [-24, 30];
+const rotuloGov = (g) => `${g.nome}, ${g.eleicao.slice(0, 4)}`;
+const mesesEntre = (de, ate) => { const a = paraData(de), b = paraData(ate);
+  return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); };
+const mesDoGov = (g, k) => isoMes(somaMeses(paraData(g.eleicao), k));
+
+// Variação mensal do estoque com ajuste: { "2026-11-01": { vagas, pct } }.
+const empregoDessaz = {};
+(caged.caged_estoque_dessaz || []).forEach((p, i, pts) => {
+  if (i && mesesEntre(pts[i - 1].periodo, p.periodo) === 1) empregoDessaz[p.periodo] = {
+    vagas: p.valor - pts[i - 1].valor, pct: 100 * (p.valor / pts[i - 1].valor - 1) };
+});
+const recessaoDoGov = (g) => D.recessoes.find((r) => r.inicio === g.recessao);
+const fmtGov = (v, medida) => (v == null ? "–" : medida === "pct" ? sinal(v, 2) + "%" : pessoas(v, true));
+
+function prepararGovernos() {
+  const sel = document.getElementById("sel-gov");
+  sel.innerHTML = GOVERNOS.map((g, i) => {
+    const r = recessaoDoGov(g), de = r?.inicio.slice(0, 4), ate = r?.fim.slice(0, 4);
+    return `<option value="${i}">${rotuloGov(g)}${r ? ` (recessão de ${de === ate ? de : `${de}–${ate.slice(2)}`})` : ""}</option>`;
+  }).join("");
+  for (const id of ["sel-gov", "sel-gov-medida"])
+    document.getElementById(id).addEventListener("change", () => renderGovernos(tema()));
+  renderTabelaGovernos();
+}
+
+function renderGovernos(t) {
+  const ultimo = Object.keys(empregoDessaz).sort().at(-1);
+  if (!ultimo) return;
+  const g = GOVERNOS[Number(document.getElementById("sel-gov").value)];
+  const medida = document.getElementById("sel-gov-medida").value;
+  const valor = (gov, k) => empregoDessaz[mesDoGov(gov, k)]?.[medida];
+  const ks = Array.from({ length: JANELA_GOV[1] - JANELA_GOV[0] + 1 }, (_, i) => JANELA_GOV[0] + i);
+  const pontos = (gov) => ks.map((k) => [k, valor(gov, k)]).filter((p) => p[1] != null);
+  const agora = mesesEntre(ATUAL.eleicao, ultimo), a = valor(ATUAL, agora), b = valor(g, agora);
+  document.getElementById("gov-leitura").innerHTML =
+    `${mesAno(ultimo)}: <b>${fmtGov(a, medida)}</b>${medida === "vagas" ? " vagas" : ""}. No mesmo ponto do governo ` +
+    `${g.nome} (${mesAno(mesDoGov(g, agora))}): <b>${fmtGov(b, medida)}</b>.`;
+
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: 24, top: 40, bottom: 28, containLabel: true };
+  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
+  opt.xAxis = { ...opt.xAxis, type: "value", min: JANELA_GOV[0], max: JANELA_GOV[1], interval: 6,
+    axisLine: { onZero: false, lineStyle: { color: t.borda } },
+    axisLabel: { color: t.texto2, formatter: (k) => (k === 0 ? "2º turno" : k > 0 ? `+${k}` : `−${-k}`) } };
+  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2,
+    formatter: medida === "pct" ? (v) => num(v, 1).replace("-", "−") + "%" : pessoasEixo } };
+  opt.tooltip.formatter = (ps) => {
+    const k = ps[0].value[0];
+    const onde = k === 0 ? "Mês do 2º turno" : `${Math.abs(k)} ${Math.abs(k) === 1 ? "mês" : "meses"} ${k > 0 ? "depois" : "antes"} do 2º turno`;
+    return `<b>${onde}</b><br>` + ps.map((p) => {
+      const gov = p.seriesName === rotuloGov(ATUAL) ? ATUAL : g;
+      return `${p.marker}${gov.nome}, ${mesAno(mesDoGov(gov, k))}: <b>${fmtGov(p.value[1], medida)}</b>`;
+    }).join("<br>");
+  };
+  const r = recessaoDoGov(g);
+  const dele = linha(rotuloGov(g), pontos(g), t.s1, t);
+  dele.endLabel = { show: false };
+  if (r) dele.markArea = { silent: true, itemStyle: { color: t.faixa },
+    label: { color: t.texto2, fontSize: 12, position: "insideTopRight" },
+    data: [[{ name: `Recessão (${g.nome})`, xAxis: Math.max(JANELA_GOV[0], mesesEntre(g.eleicao, r.inicio)) },
+      { xAxis: Math.min(JANELA_GOV[1], mesesEntre(g.eleicao, r.fim)) }]] };
+  dele.markLine = { silent: true, symbol: "none", label: { show: false }, data: [
+    { xAxis: 0, lineStyle: { color: t.texto, type: "dashed", width: 1.5 } },
+    { yAxis: 0, lineStyle: { color: t.texto2, type: "solid", width: 1 } }] };
+  const atual = linha(rotuloGov(ATUAL), pontos(ATUAL), t.s2, t);
+  atual.lineStyle.width = 3.5;
+  atual.z = 4;
+  atual.endLabel = { show: false };
+  atual.markPoint = { silent: true, symbol: "circle", symbolSize: 11, itemStyle: { color: t.s2, borderColor: t.superficie, borderWidth: 2 },
+    label: { show: true, position: [16, -20], color: t.texto, fontSize: 13, fontWeight: 700,
+      textBorderColor: t.superficie, textBorderWidth: 4, formatter: fmtGov(a, medida) },
+    data: [{ coord: [agora, a] }] };
+  opt.series = [dele, atual];
+  grafico("g-gov").setOption(opt, true);
+}
+
+function renderTabelaGovernos() {
+  const ultimoEmprego = Object.keys(empregoDessaz).sort().at(-1);
+  if (!ultimoEmprego) return;
+  const mediaVagas = (iso, de, ate) => {
+    const v = [];
+    for (let k = de; k <= ate; k++) v.push(empregoDessaz[isoMes(somaMeses(paraData(iso), k))]?.vagas);
+    return v.some((x) => x == null) ? null : v.reduce((s, x) => s + x, 0) / v.length;
+  };
+  const daSerie = (id) => ({ ultimo: ultimoDe(id)?.periodo, valor: (iso) => valorEm(id, iso) });
+  const pibEm = (iso) => pibTotal.find((p) => p.periodo === iso)?.var_ano_anterior;
+  const riscoEm = (iso) => D.risco.find((p) => p.periodo === iso)?.indice_difusao_mm3;
+  const linhas = [
+    { nome: "Vagas formais por mês, média de 3 meses", ultimo: ultimoEmprego, valor: (iso) => mediaVagas(iso, -2, 0), fmt: (v) => pessoas(v, true) },
+    { nome: "PIB contra um ano antes", ultimo: pibTotal.at(-1)?.periodo, valor: pibEm, fmt: pctSinal, freq: "T" },
+    { nome: "Inflação (IPCA) em 12 meses", ...daSerie("ipca_12m"), fmt: (v) => num(v, 1) + "%" },
+    { nome: "Selic, média do mês", ...daSerie("selic_meta"), fmt: (v) => num(v, 2) + "%" },
+    { nome: "Desemprego", ...daSerie("desocupacao"), fmt: (v) => num(v, 1) + "%" },
+    { nome: "Dívida das famílias, % da renda anual", ...daSerie("endividamento_familias"), fmt: (v) => num(v, 1) + "%" },
+    { nome: "Sinais antecedentes piorando", ultimo: D.risco.at(-1)?.periodo, valor: riscoEm, fmt: pct },
+    { nome: "O que veio depois: vagas por mês nos 12 meses seguintes", ultimo: ultimoEmprego, depois: true,
+      valor: (iso) => mediaVagas(iso, 1, 12), fmt: (v) => pessoas(v, true) },
+  ].filter((l) => l.ultimo);
+  const colunas = [ATUAL, ...GOVERNOS];
+  const classe = (g) => `num nowrap${g === ATUAL ? " atual" : ""}`;
+  document.getElementById("t-gov").innerHTML =
+    `<thead><tr><th>Indicador</th><th>Mês em 2026</th>${colunas.map((g) => `<th class="${classe(g)}">${rotuloGov(g)}</th>`).join("")}</tr></thead><tbody>` +
+    linhas.map((l) => {
+      const k = mesesEntre(ATUAL.eleicao, l.ultimo);
+      return `<tr${l.depois ? ' class="depois"' : ""}><td>${l.nome}</td><td class="nowrap">${periodoTexto(l.ultimo, l.freq)}</td>` +
+        colunas.map((g) => {
+          const v = l.valor(mesDoGov(g, k));
+          return `<td class="${classe(g)}">${v == null ? (l.depois && g === ATUAL ? "a ver" : "–") : l.fmt(v)}</td>`;
+        }).join("") + "</tr>";
+    }).join("") + "</tbody>";
 }
 
 // ---------- endividamento das famílias ----------
@@ -1534,19 +1837,22 @@ function renderFontes() {
 function renderGraficos() {
   const t = tema();
   renderRisco(t); renderPibComponentes(t); renderPibHistorico(t); renderInflacao(t); renderInflacaoPesou(t);
-  renderCagedFluxos(t); renderCagedSaldo(t);
+  renderCagedFluxos(t); renderCagedSaldo(t); renderGovernos(t);
   renderEndividamento(t);
   renderComprometimento(t); renderSerie(t); renderFocus(t);
 }
 
 if (!D || typeof echarts === "undefined") {
-  document.querySelector("main").insertAdjacentHTML("afterbegin",
+  document.querySelector("header").insertAdjacentHTML("afterbegin",
     '<p class="erro">Não foi possível carregar os dados ou a biblioteca de gráficos (precisa de internet para o ECharts).</p>');
 } else {
-  renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); renderDividaNumeros(); renderSituacao(); renderFontes(); preencherSelecao(); renderGraficos();
+  renderManchetes(); renderTopo(); renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); prepararGovernos(); renderDividaNumeros(); renderSituacao(); renderFontes(); preencherSelecao(); renderGraficos();
   document.getElementById("rodape").textContent =
     `Gerado em ${new Date(D.gerado_em).toLocaleString("pt-BR")}.`;
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderGraficos);
+  // Com a fonte carregada, os gráficos medem os rótulos de novo.
+  document.fonts?.load("400 12px Archivo").then((f) => f.length && renderGraficos()).catch(() => {});
+  window.addEventListener("resize", renderTopo);
   window.addEventListener("resize", () => Object.values(graficos).forEach((g) => g.resize()));
 }
 </script>

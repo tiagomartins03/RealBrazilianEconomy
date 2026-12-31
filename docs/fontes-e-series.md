@@ -12,6 +12,7 @@ a nenhuma das instituições.
 | **IBGE SIDRA** | IBGE | `apisidra.ibge.gov.br/values/t/{tabela}/...` | `fontes/ibge_sidra.py` | PIB trimestral (5932), produção industrial (8887, 8888), varejo (8880, 8881), serviços (5906, 8688) |
 | **IBGE IPCA** | IBGE | SIDRA, tabelas 7060 (IPCA) e 7062 (IPCA-15) | `fontes/ibge_ipca.py` | variação, peso e acumulados de cada grupo, subgrupo, item e subitem |
 | **Ipeadata** | Ipea | OData v4, `ValoresSerie(SERCODIGO='...')` | `fontes/ipeadata.py` | Novo CAGED: admissões, desligamentos e saldo |
+| **MTE** | Ministério do Trabalho | FTP `ftp.mtps.gov.br/pdet/microdados/NOVO CAGED` | `fontes/mte_caged.py` | os mesmos números do Novo CAGED, a partir dos microdados, no dia da divulgação |
 | **CODACE** | FGV IBRE | seed `codace_recessoes` (manual) | — | datas oficiais das recessões |
 | **Metas de inflação** | CMN | seed `metas_inflacao` (manual) | — | meta e tolerância por ano |
 
@@ -37,6 +38,22 @@ dado novo realmente aparece.
 Esses atrasos explicam por que o mês mais recente do risco de recessão começa com menos sinais
 avaliados: os indicadores divulgados mais tarde entram nas semanas seguintes.
 
+### Novo CAGED: duas fontes, vale a mais nova
+
+A cada execução, `src/pulso/caged.py` compara o último mês do Ipeadata com o do MTE:
+
+| Situação | O que entra |
+|---|---|
+| Ipeadata tem mês igual ou mais novo | a série inteira do Ipeadata |
+| MTE está na frente | os meses que faltam, somados à série que já se tem, com as revisões dos meses anteriores |
+| nenhuma das duas tem novidade | nada é gravado nem baixado |
+| uma das fontes está fora do ar | vale a outra |
+
+Os microdados são ~45 MB por mês e só os totais ficam guardados. A conta é `MOV + FOR − EXC`
+(declaradas no prazo, mais as atrasadas, menos as excluídas). Conferido em nov/2026 com o sumário
+do MTE: mês, acumulado no ano e 12 meses iguais. O estoque de empregos continua vindo do BCB e
+pode ficar um mês atrás. O último resultado fica em `data/lake/_estado/caged.json`.
+
 **Datas exatas no painel.** A seção "Frequência de atualização das fontes" mostra a última e a
 próxima divulgação de cada indicador (`src/pulso/calendario.py`). A agenda é buscada na ingestão
 de cada fonte e salva em `data/lake/_estado/calendario/<fonte>.json`; se a consulta falhar, vale a
@@ -46,7 +63,7 @@ de cada fonte e salva em `data/lake/_estado/calendario/<fonte>.json`; se a consu
 |---|---|---|
 | IBGE | `servicodados.ibge.gov.br/api/v3/calendario/{produto}` | IPCA, IPCA-15, PIM, PMC, PMS, PIB, desocupação |
 | Banco Central | arquivos `.ics` do [Calendário do BC](https://www.bcb.gov.br/acessoinformacao/calendariobc_ics) | Focus, Copom, IBC-Br, crédito, endividamento |
-| Ipeadata | data de atualização nos metadados da série | Novo CAGED (próxima: estimada, 30 dias depois) |
+| MTE | data da pasta do mês no FTP | Novo CAGED (próxima: estimada, 30 dias depois) |
 | — | último dado recebido | dólar (próxima: estimada, dia útil seguinte) |
 
 Quando a agenda oficial ainda não traz a próxima data, o painel estima pelo intervalo típico (7, 30
@@ -102,6 +119,7 @@ interpretá-la:
 | `caged_desligamentos` | Novo CAGED - desligamentos | Ipeadata · `CAGED12_DESLIGNAJU12` | mensal | pessoas | Emprego | ruim | não |
 | `caged_saldo` | Novo CAGED - saldo de empregos formais | Ipeadata · `CAGED12_SALDONAJU12` | mensal | pessoas | Emprego | bom | não |
 | `caged_estoque` | Novo CAGED - estoque de empregos formais | BCB SGS · [28763](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=28763) | mensal | pessoas | Emprego | bom | não |
+| `caged_estoque_dessaz` | Empregos formais - estoque com ajuste sazonal | BCB SGS · [28784](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=28784) | mensal | pessoas | Emprego | bom | não |
 
 ### Defasados
 
@@ -119,7 +137,7 @@ interpretá-la:
 
 Os quatro indicadores do CAGED vindos de fluxo (admissões, desligamentos e saldo) e o estoque
 ficam fora da análise de tendência: não têm ajuste sazonal e são mostrados na seção própria do
-painel.
+painel. O estoque com ajuste sazonal (`caged_estoque_dessaz`) também fica fora e serve à comparação entre governos.
 
 ## Outros conjuntos
 

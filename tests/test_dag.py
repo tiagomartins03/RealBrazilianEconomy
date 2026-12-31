@@ -27,11 +27,12 @@ def _dagbag() -> DagBag:
 def test_dags_carregam_sem_erros():
     dagbag = _dagbag()
     assert dagbag.import_errors == {}
-    assert "pulso_semanal" in dagbag.dags
+    assert {"pulso_semanal", "caged_diario"} <= set(dagbag.dags)
 
 
-def test_dag_semanal_nao_faz_catchup_e_tem_retentativas():
-    dag = _dagbag().dags["pulso_semanal"]
+@pytest.mark.parametrize("dag_id", ["pulso_semanal", "caged_diario"])
+def test_dags_nao_fazem_catchup_e_tem_retentativas(dag_id):
+    dag = _dagbag().dags[dag_id]
     assert dag.catchup is False
     for tarefa in dag.tasks:
         assert tarefa.retries >= 2

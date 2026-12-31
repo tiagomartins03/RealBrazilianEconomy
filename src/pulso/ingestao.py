@@ -18,7 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pyarrow as pa
 
-from pulso import calendario
+from pulso import caged, calendario
 from pulso.catalogo import FONTES_SUPORTADAS, carregar_catalogo, categorias_pib, series_da_fonte
 from pulso.config import Settings, carregar_settings
 from pulso.fontes import bcb_focus, bcb_sgs, ibge_ipca, ibge_sidra, ipeadata
@@ -57,6 +57,10 @@ JANELA_REVISAO = {
     "T": timedelta(days=3 * 365),  # o IBGE revisa vários trimestres do PIB
 }
 
+# O ajuste sazonal é reestimado para a série inteira a cada mês. Com a janela de revisão, a série
+# ficaria com um pedaço de cada estimativa e um salto falso na emenda: busca-se tudo sempre.
+SERIES_INTEIRAS = {"caged_estoque_dessaz"}
+
 INICIO_FOCUS = date(2010, 1, 1)
 
 
@@ -78,10 +82,12 @@ def _carimbo(momento: datetime) -> str:
 def ingerir_sgs(lake: Lake, settings: Settings, estado: dict, agora: datetime) -> dict[str, int]:
     sessao = criar_sessao()
     resumo: dict[str, int] = {}
-    hoje = agora.date()
+    # Data de Brasília: depois das 21h, em UTC já é amanhã, e o SGS devolveria a Selic de amanhã.
+    hoje = agora.astimezone(calendario.BRASILIA).date()
     for serie in series_da_fonte(carregar_catalogo(), "bcb_sgs"):
         chave = f"bcb_sgs:{serie.serie_id}"
-        inicio = inicio_da_busca(estado.get(chave), serie.frequencia, settings.inicio_historico)
+        marca = None if serie.serie_id in SERIES_INTEIRAS else estado.get(chave)
+        inicio = inicio_da_busca(marca, serie.frequencia, settings.inicio_historico)
         registros = bcb_sgs.buscar(sessao, serie.codigo_origem, inicio, hoje)
         tabela = bcb_sgs.para_tabela(registros, serie.serie_id, serie.codigo_origem, agora)
         resumo[serie.serie_id] = tabela.num_rows
@@ -175,7 +181,11 @@ def ingerir_ipeadata(
     # Sem marca d'água, como no SIDRA: séries curtas, revisadas (declarações fora do prazo).
     sessao = criar_sessao()
     resumo: dict[str, int] = {}
-    for serie in series_da_fonte(carregar_catalogo(), "ipeadata"):
+    series = series_da_fonte(carregar_catalogo(), "ipeadata")
+    # O CAGED tem duas fontes, Ipeadata e MTE: entra a que estiver mais nova.
+    do_caged = [s for s in series if s.serie_id in caged.SERIES]
+    resumo.update(caged.ingerir(lake, sessao, do_caged, estado, agora))
+    for serie in (s for s in series if s.serie_id not in caged.SERIES):
         registros = ipeadata.buscar(sessao, serie.codigo_origem)
         tabela = ipeadata.para_tabela(registros, serie.serie_id, serie.codigo_origem, agora)
         resumo[serie.serie_id] = tabela.num_rows
