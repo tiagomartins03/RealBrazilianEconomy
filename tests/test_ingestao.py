@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pyarrow as pa
 
@@ -84,6 +84,20 @@ def test_estado_por_fonte_migra_o_legado_e_nao_mistura_fontes(tmp_path, monkeypa
     }
 
 
+def test_sgs_de_noite_nao_pede_o_dia_seguinte(tmp_path, monkeypatch):
+    fins = set()
+
+    def buscar(sessao, codigo, inicio, fim):
+        fins.add(fim)
+        return []
+
+    monkeypatch.setattr(ingestao.bcb_sgs, "buscar", buscar)
+    # 21h33 de 30/12 em Brasília já é 31/12 em UTC.
+    agora = datetime(2026, 12, 31, 0, 33, tzinfo=UTC)
+    ingestao.ingerir_sgs(Lake(str(tmp_path)), ingestao.carregar_settings(), {}, agora)
+    assert fins == {date(2026, 12, 30)}
+
+
 def test_dag_ingere_todas_as_fontes():
     import ast
     from pathlib import Path
@@ -95,3 +109,19 @@ def test_dag_ingere_todas_as_fontes():
         if isinstance(no, ast.Assign) and getattr(no.targets[0], "id", None) == "FONTES"
     )
     assert set(fontes) == FONTES_SUPORTADAS
+
+
+def test_serie_com_ajuste_sazonal_reestimado_e_buscada_inteira(tmp_path, monkeypatch):
+    inicios = {}
+
+    def buscar(sessao, codigo, inicio, fim):
+        inicios[codigo] = inicio
+        return []
+
+    monkeypatch.setattr(ingestao.bcb_sgs, "buscar", buscar)
+    marcas = {"bcb_sgs:caged_estoque_dessaz": "2026-11-01", "bcb_sgs:caged_estoque": "2026-11-01"}
+    agora = datetime(2026, 12, 30, 15, tzinfo=UTC)
+    settings = ingestao.carregar_settings()
+    ingestao.ingerir_sgs(Lake(str(tmp_path)), settings, marcas, agora)
+    assert inicios["28784"] == settings.inicio_historico
+    assert inicios["28763"] > date(2025, 1, 1)

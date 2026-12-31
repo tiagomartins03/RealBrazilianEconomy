@@ -2,7 +2,7 @@
 
 Usa as agendas oficiais do IBGE (API de calendário) e do Banco Central (arquivos .ics). Duas
 divulgações não têm agenda que dê para consultar e ficam marcadas como estimativa: o dólar (todo
-dia útil) e o Novo CAGED (o Ipeadata só informa a última atualização).
+dia útil) e o Novo CAGED (o FTP do MTE só mostra o que já foi publicado).
 
 A agenda é buscada junto com a ingestão de cada fonte e guardada em
 ``_estado/calendario/<fonte>.json``. Ela é um complemento: se a consulta falhar, a ingestão segue
@@ -11,6 +11,7 @@ e vale a última agenda salva.
 
 from __future__ import annotations
 
+import ftplib
 import logging
 import re
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from urllib.parse import quote
 
 import requests
 
+from pulso.fontes import mte_caged
 from pulso.http import TIMEOUT_SEGUNDOS
 from pulso.lake import Lake
 
@@ -29,7 +31,6 @@ BRASILIA = timezone(timedelta(hours=-3))
 
 URL_IBGE = "https://servicodados.ibge.gov.br/api/v3/calendario/{codigo}"
 URL_BCB = "https://www.bcb.gov.br/api/exportarics/sitebcb/agendaics?lista={codigo}"
-URL_IPEADATA = "https://www.ipeadata.gov.br/api/odata4/Metadados(SERCODIGO='{codigo}')"
 
 # O Copom decide no segundo dia da reunião, no começo da noite. A agenda só traz os dias.
 HORA_COPOM = time(18, 30)
@@ -44,9 +45,9 @@ class Divulgacao:
     fonte: str
     """Fonte da ingestão que traz o dado (e que busca a agenda)."""
     agenda: str | None
-    """ibge, bcb, copom, ipeadata ou None (dias úteis)."""
+    """ibge, bcb, copom, mte ou None (dias úteis)."""
     codigo: str
-    """Produto do IBGE, nome da agenda do BCB ou SERCODIGO do Ipeadata."""
+    """Produto do IBGE ou nome da agenda do BCB."""
     serie: str
     """Chave do último dado disponível (ver ``ultimos_dados`` em painel.py)."""
     periodo: str = "M"
@@ -74,8 +75,8 @@ DIVULGACOES = [
                "Índice de atividade econômica (IBC-Br)", "ibc_br"),
     Divulgacao("desocupacao", "Desemprego (PNAD Contínua)", "IBGE", "Mensal",
                "bcb_sgs", "ibge", "9171", "desocupacao"),
-    Divulgacao("caged", "Novo CAGED", "Min. do Trabalho, via Ipeadata", "Mensal",
-               "ipeadata", "ipeadata", "CAGED12_SALDONAJU12", "caged_saldo"),
+    Divulgacao("caged", "Novo CAGED", "Ministério do Trabalho", "Mensal",
+               "ipeadata", "mte", "", "caged_saldo"),
     Divulgacao("credito", "Crédito e inadimplência", "Banco Central", "Mensal",
                "bcb_sgs", "bcb", _CREDITO, "concessoes_credito"),
     Divulgacao("endividamento", "Endividamento das famílias", "Banco Central", "Mensal",
@@ -131,10 +132,10 @@ def buscar(sessao: requests.Session, agenda: str, codigo: str, hoje: date) -> li
         r = sessao.get(URL_IBGE.format(codigo=codigo), params=params, timeout=TIMEOUT_SEGUNDOS)
         r.raise_for_status()
         return ler_ibge(r.json())
-    if agenda == "ipeadata":
-        r = sessao.get(URL_IPEADATA.format(codigo=codigo), timeout=TIMEOUT_SEGUNDOS)
-        r.raise_for_status()
-        return [{"em": m["SERATUALIZACAO"], "ref": None} for m in r.json()["value"]]
+    if agenda == "mte":
+        # Só o mês mais novo: o MTE às vezes regrava pastas antigas, com data nova.
+        mes, quando = max(mte_caged.meses_publicados(hoje).items())
+        return [{"em": quando.isoformat(), "ref": mes.isoformat()}]
     r = sessao.get(URL_BCB.format(codigo=quote(codigo)), timeout=TIMEOUT_SEGUNDOS)
     r.raise_for_status()
     datas = ler_ics(r.content.decode("utf-8"))
@@ -152,7 +153,7 @@ def atualizar(lake: Lake, sessao: requests.Session, fonte: str, hoje: date) -> N
         if chave not in vistas:
             try:
                 vistas[chave] = buscar(sessao, d.agenda, d.codigo, hoje)
-            except (requests.RequestException, ValueError, KeyError, TypeError) as erro:
+            except (OSError, EOFError, ftplib.Error, ValueError, KeyError, TypeError) as erro:
                 log.warning("Agenda de %s indisponível, mantendo a anterior: %s", d.nome, erro)
                 vistas[chave] = []
         if vistas[chave]:

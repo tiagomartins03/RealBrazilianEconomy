@@ -23,13 +23,13 @@ conta na nuvem.
 
 | | |
 |---|---|
-| Fontes de dados | 5 APIs públicas: BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA (SIDRA 7060/7062) e Ipeadata |
-| Séries no catálogo | 34, mais o PIB por setor e componente e ~450 categorias do IPCA e do IPCA-15 (9 grupos, 19 subgrupos, 51 itens, 377 subitens) |
+| Fontes de dados | 5 APIs públicas: BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA (SIDRA 7060/7062) e Ipeadata, mais o FTP do MTE para o CAGED |
+| Séries no catálogo | 35, mais o PIB por setor e componente e ~450 categorias do IPCA e do IPCA-15 (9 grupos, 19 subgrupos, 51 itens, 377 subitens) |
 | Histórico | desde 2000 (Focus desde 2010, PIB desde 1996, IPCA por item desde 2020) |
 | Modelos dbt | 23 modelos em 3 camadas, 5 seeds, 80 testes de qualidade |
-| Testes Python | 57 testes (pytest), mais a validação da DAG no CI |
+| Testes Python | 67 testes (pytest), mais a validação da DAG no CI |
 | Painel | um único arquivo HTML (~4 MB) com 13 seções, sem servidor |
-| Formas de rodar | `pulso atualizar` local, Docker, ou Airflow 3 no Docker com agenda semanal |
+| Formas de rodar | `pulso atualizar` local, Docker, ou Airflow 3 no Docker com agenda semanal e checagem diária do CAGED |
 
 ## Glossário rápido
 

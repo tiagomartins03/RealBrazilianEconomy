@@ -1,6 +1,9 @@
-"""DAG semanal do Pulso Econômico.
+"""DAGs do Pulso Econômico.
 
-Roda às terças-feiras, depois que o Boletim Focus de segunda-feira foi publicado:
+``caged_diario`` compara, nos dias úteis às 17h, o CAGED do Ipeadata com o do MTE. Se uma das fontes
+tiver dado novo, ele é gravado e o painel é refeito; senão, as etapas seguintes são puladas.
+
+``pulso_semanal`` roda às terças-feiras, depois que o Boletim Focus de segunda-feira foi publicado:
 1. ingere cada fonte em paralelo (dynamic task mapping);
 2. roda o dbt build (seeds, modelos e testes);
 3. só gera o painel se todos os testes de qualidade passarem.
@@ -75,3 +78,24 @@ def pulso_semanal():
 
 
 pulso_semanal()
+
+
+@dag(
+    dag_id="caged_diario",
+    schedule="0 20 * * 1-5",  # dias úteis, 20h UTC (17h em Brasília)
+    start_date=datetime(2026, 1, 1),
+    catchup=False,
+    max_active_runs=1,
+    default_args={"retries": 2, "retry_delay": timedelta(minutes=10)},
+    tags=["pulso", "caged"],
+)
+def caged_diario():
+    @task.short_circuit
+    def ha_dado_novo(resumo: dict[str, int]) -> bool:
+        return sum(resumo.values()) > 0
+
+    comparado = tarefa(ingerir)("ipeadata")
+    ha_dado_novo(comparado) >> tarefa(transformar)() >> tarefa(gerar_painel)()
+
+
+caged_diario()

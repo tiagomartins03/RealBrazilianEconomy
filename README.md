@@ -80,6 +80,10 @@ A DAG `pulso_semanal` roda às terças, 9h de Brasília: ingere as fontes em par
 estiver de pé (com o Docker Desktop aberto). Se você ativar a DAG fora do horário, ela já roda
 uma vez, referente à última terça.
 
+A DAG `caged_diario` roda nos dias úteis, às 17h de Brasília: compara o CAGED do Ipeadata com o do
+Ministério do Trabalho e, se uma das fontes tiver dado novo, grava e refaz o painel. Sem novidade,
+ela para na comparação. Ative as duas DAGs, uma de cada vez: a carga simultânea disputa o DuckDB.
+
 Nos dois modos, `data/` e `dashboard/build/` são as mesmas pastas da execução local: dá para
 alternar entre `uv run pulso atualizar` e o Docker sem perder nada. Detalhes no
 [ADR 0008](docs/adr/0008-docker-e-airflow-local.md).
@@ -97,7 +101,7 @@ A UI do Airflow fica sem login e só escuta em `127.0.0.1`: é para uso local, n
 ```mermaid
 flowchart LR
     subgraph Fontes
-        SGS[BCB SGS<br/>19 séries]
+        SGS[BCB SGS<br/>20 séries]
         FOCUS[BCB Focus<br/>4 indicadores]
         SIDRA[IBGE SIDRA<br/>PIB, PIM, PMC, PMS]
         IPCA[IBGE IPCA e IPCA-15<br/>por item]
@@ -208,7 +212,7 @@ tests/                pytest
 
 O que funciona hoje, tudo localmente:
 
-- Ingestão de 5 fontes (BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA e Ipeadata): 34 séries no
+- Ingestão de 5 fontes (BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA e Ipeadata): 35 séries no
   catálogo desde 2000, PIB trimestral por setor e componente desde 1996 e ~450 categorias do IPCA
   e do IPCA-15 desde 2020
 - `dbt build`: 5 seeds, 23 modelos e 80 testes passando
@@ -216,7 +220,7 @@ O que funciona hoje, tudo localmente:
 - Painel HTML com risco de recessão, PIB, atividade, inflação, CAGED, endividamento, situação dos
   indicadores, Focus e agenda das fontes (`pulso atualizar`)
 - Docker e Airflow 3: a DAG semanal roda de ponta a ponta no `docker compose`
-- 57 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
+- 67 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
 
 O que falta está no [roadmap](docs/roadmap.md).
 
@@ -228,6 +232,7 @@ O que falta está no [roadmap](docs/roadmap.md).
   ([5932](https://sidra.ibge.gov.br/tabela/5932)), PIM-PF, PMC, PMS, IPCA
   ([7060](https://sidra.ibge.gov.br/tabela/7060)) e IPCA-15 ([7062](https://sidra.ibge.gov.br/tabela/7062))
 - [Ipeadata](https://www.ipeadata.gov.br/): Novo CAGED (Ministério do Trabalho e Emprego)
+- [MTE](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/estatisticas-trabalho): microdados do Novo CAGED
 - [CODACE/FGV IBRE](https://portalibre.fgv.br/codace): datação dos ciclos de negócios brasileiros
 
 O catálogo completo, com o código de cada série, está em [docs/fontes-e-series.md](docs/fontes-e-series.md).

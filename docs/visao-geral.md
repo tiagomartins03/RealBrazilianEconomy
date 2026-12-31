@@ -10,17 +10,21 @@ Este guia percorre o painel de cima para baixo e explica, para cada seção, **o
 
 ---
 
-## 1. Resumo do topo
+## 1. Abertura
 
-Cinco cartões com o essencial:
+A manchete é escrita a partir dos dados: o PIB do último trimestre e a faixa do risco de recessão. Se
+o índice está a menos de 2 pontos da faixa seguinte, ela avisa ("no limite da atenção"). A mancha
+abaixo mostra a parte dos sinais antecedentes que está piorando (média de 3 meses), com as
+recessões oficiais marcadas. Na sequência vêm quatro números:
 
-| Cartão | O que é | Fonte |
+| Número | O que é | Fonte |
 |---|---|---|
-| Risco de recessão | % dos sinais antecedentes piorando (média de 3 meses) e a faixa (baixo, atenção, alto) | cálculo próprio |
 | PIB do último trimestre | crescimento contra o trimestre anterior e contra o mesmo trimestre do ano anterior | IBGE |
 | PIB esperado para o ano | mediana das projeções do mercado | Boletim Focus |
 | IPCA esperado para o ano | idem | Boletim Focus |
 | Selic esperada no fim do ano | idem | Boletim Focus |
+
+O título de cada seção também muda com os dados, e o menu fixo leva direto a cada uma.
 
 ## 2. Risco de recessão
 
@@ -40,7 +44,7 @@ estável ou piorando, comparando a média móvel com a variação típica da pr�
 - **Leitura de hoje:** uma frase com o valor atual, a faixa e quais sinais pioraram no último mês,
   pelo nome.
 
-Abaixo do gráfico ficam duas tabelas:
+Abaixo do gráfico ficam duas tabelas, que abrem com um clique:
 
 - **Quando acender o alerta?** Mostra cada corte com a taxa de acertos (meses de recessão em que
   o alerta acendeu) e de alarmes falsos (meses normais em que acendeu).
@@ -117,8 +121,21 @@ Empregos com carteira assinada, segundo o Ministério do Trabalho.
 - **Cartões:** saldo do mês, admissões, desligamentos, saldo em 12 meses e estoque de empregos.
 - **Gráficos:** admissões e desligamentos mês a mês, e o saldo, em vermelho quando negativo.
 
-Os números **não têm ajuste sazonal**: dezembro, por exemplo, é sempre negativo. Por isso as
+Nessa primeira parte, os números **não têm ajuste sazonal**: dezembro, por exemplo, é sempre negativo. Por isso as
 comparações são com o mesmo mês do ano anterior e com o acumulado em 12 meses.
+
+### Comparação com governos que enfrentaram recessão
+
+O gráfico mostra a variação mensal do emprego formal com ajuste sazonal (estoque de um mês menos o do
+mês anterior), contada em meses desde o segundo turno da eleição. A linha de 2026 é comparada com a de
+um governo por vez: Dilma (2014), Lula 1 (2002), Lula 2 (2006) ou Bolsonaro (2018). A área cinza é a
+recessão daquele governo, segundo o CODACE. Dá para ver em vagas ou em % do total de empregos.
+
+A tabela abaixo traz outros indicadores no mesmo ponto de cada governo, e a última linha diz o que
+aconteceu com o emprego nos 12 meses seguintes.
+
+O governo FHC fica de fora: foi eleito em 1998 no primeiro turno e a série começa em 2000. O CAGED
+mudou de método em 2020, então a comparação com os governos anteriores é aproximada.
 
 ## 7. Endividamento das famílias
 
@@ -137,6 +154,7 @@ Uma tabela com todas as séries que entram na análise de tendência, agrupadas 
 (antecedente, coincidente, defasado). As colunas são:
 
 - o último valor;
+- um minigráfico dos últimos 24 períodos (não aparece no celular);
 - a **direção** (subindo, caindo, estável) da média móvel de 3 períodos;
 - a **avaliação** (melhorando, piorando, estável), que considera se subir é bom ou ruim. Por
   exemplo, desemprego subindo é "piorando".
