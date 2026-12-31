@@ -79,7 +79,7 @@ nessa data, e sim um pouco antes, para capturar os valores que os órgãos revis
 |---|---|---|
 | Diária (D) | 15 dias | correções pontuais |
 | Semanal (S) | 21 dias | o Focus reprocessa coletas recentes |
-| Mensal (M) | 400 dias | CAGED e IBC-Br revisam meses anteriores. Exceção: `caged_estoque_dessaz` é buscada inteira, porque o ajuste sazonal refaz a série toda |
+| Mensal (M) | 400 dias | CAGED e IBC-Br revisam meses anteriores. Exceção: `caged_estoque_dessaz` e `pib_trimestral` são buscadas inteiras, porque o ajuste sazonal refaz a série toda |
 | Trimestral (T) | 3 anos | o IBGE revisa vários trimestres do PIB |
 
 Na primeira execução, a busca começa em `PULSO_INICIO_HISTORICO` (padrão: 2000-01-01).
@@ -168,7 +168,7 @@ gold nesse ramo.
 
 | Seed | Conteúdo |
 |---|---|
-| `dim_serie` | o catálogo: 35 séries com fonte, código, frequência, unidade, pilar, polaridade, tipo e explicação para leigos |
+| `dim_serie` | o catálogo: 39 séries com fonte, código, frequência, unidade, pilar, polaridade, tipo e explicação para leigos |
 | `dim_atividade` | linhas e ordem da tabela de atividade |
 | `dim_pib_componente` | setores e componentes da demanda do PIB |
 | `codace_recessoes` | datas oficiais das recessões brasileiras desde 1995 |

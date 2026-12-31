@@ -18,6 +18,10 @@ O painel reúne num só lugar:
 - **Emprego e dívidas:** admissões, desligamentos e saldo do Novo CAGED; endividamento e
   comprometimento de renda das famílias.
 - **Expectativas:** a evolução semanal do Boletim Focus.
+- **Comparação entre governos:** o momento atual contra o de governos que enfrentaram recessão, no
+  PIB, nos índices de atividade e no emprego formal.
+- **Aba Estatais:** resultado primário das estatais federais, estaduais e municipais desde 2002,
+  corrigido pela inflação, com comparação entre governos.
 
 📖 **Documentação completa em [`docs/`](docs/README.md):**
 [guia do painel](docs/visao-geral.md) ·
@@ -101,7 +105,7 @@ A UI do Airflow fica sem login e só escuta em `127.0.0.1`: é para uso local, n
 ```mermaid
 flowchart LR
     subgraph Fontes
-        SGS[BCB SGS<br/>20 séries]
+        SGS[BCB SGS<br/>24 séries]
         FOCUS[BCB Focus<br/>4 indicadores]
         SIDRA[IBGE SIDRA<br/>PIB, PIM, PMC, PMS]
         IPCA[IBGE IPCA e IPCA-15<br/>por item]
@@ -212,15 +216,17 @@ tests/                pytest
 
 O que funciona hoje, tudo localmente:
 
-- Ingestão de 5 fontes (BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA e Ipeadata): 35 séries no
+- Ingestão de 5 fontes (BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA e Ipeadata): 39 séries no
   catálogo desde 2000, PIB trimestral por setor e componente desde 1996 e ~450 categorias do IPCA
   e do IPCA-15 desde 2020
 - `dbt build`: 5 seeds, 23 modelos e 80 testes passando
 - Idempotência: uma segunda execução não cria versões duplicadas
 - Painel HTML com risco de recessão, PIB, atividade, inflação, CAGED, endividamento, situação dos
-  indicadores, Focus e agenda das fontes (`pulso atualizar`)
-- Docker e Airflow 3: a DAG semanal roda de ponta a ponta no `docker compose`
-- 67 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
+  indicadores, Focus, agenda das fontes, comparação entre governos e aba das estatais
+  (`pulso atualizar`)
+- Docker e Airflow 3: a DAG semanal roda de ponta a ponta no `docker compose`; a `caged_diario` carrega
+  no CI, mas ainda não foi executada no Airflow
+- 68 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
 
 O que falta está no [roadmap](docs/roadmap.md).
 

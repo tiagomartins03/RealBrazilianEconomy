@@ -84,6 +84,16 @@ negativas aparecem em vermelho, e "—" indica dado ainda não divulgado.
 **Tooltip:** ao passar o mouse sobre uma linha, aparece uma explicação em linguagem simples do
 indicador, o último valor e a fonte.
 
+### PIB e atividade: comparação com governos que enfrentaram recessão
+
+Um gráfico só, com dois seletores: o indicador (PIB ou um dos 10 índices) e o governo comparado com o
+atual. Cada linha mostra quanto o indicador estava acima ou abaixo do nível do segundo turno da eleição.
+No PIB, a base é o 3º trimestre do ano da eleição, o último antes do segundo turno.
+
+A tabela resume os 11 indicadores em todos os governos: o crescimento em um ano até o mesmo momento, ou
+nos 12 meses seguintes. Usa a média de três meses contra a de um ano antes; no PIB, a taxa do IBGE.
+Governos anteriores ao começo da série aparecem como "sem dados".
+
 ## 5. Inflação: IPCA e IPCA-15
 
 ![Seção de inflação](img/painel-inflacao.png)
@@ -185,6 +195,26 @@ Uma linha por indicador, da próxima divulgação mais perto para a mais distant
   estimativa, assim como as divulgações que o órgão ainda não agendou.
 
 Se você abrir um painel antigo, as datas que já passaram aparecem com o aviso para atualizá-lo.
+
+## Aba Estatais
+
+![Aba das estatais](img/painel-estatais.png)
+
+Fica separada dos indicadores: o botão está no topo da página, e o endereço `index.html#estatais` abre
+direto nela. Mostra o **resultado primário** das empresas estatais: receita menos despesa, sem contar juros.
+
+- **Por ano:** barras das estatais federais, estaduais e municipais, com o total em um ponto. Todos os anos
+  somam os mesmos meses (de janeiro ao último mês divulgado), para a comparação ser justa.
+- **Entre governos:** resultado acumulado desde a posse, o governo atual contra um anterior. A tabela traz a
+  média por ano de cada governo, porque eles têm durações diferentes.
+
+Os valores são corrigidos pelo IPCA até o último mês divulgado. O Banco Central publica a necessidade de
+financiamento, em que déficit é positivo; o painel inverte o sinal. Petrobras, Eletrobras e estatais
+financeiras ficam de fora. As estaduais e municipais respondem a governadores e prefeitos, por isso a
+comparação entre presidentes começa pelas federais.
+
+Em dezembro de 2019, o Tesouro repassou cerca de R$ 9,6 bilhões a estatais (R$ 7,6 bilhões à Emgepron). O
+resultado das federais naquele mês teve o mesmo tamanho, e por isso o painel mostra também a soma sem ele.
 
 ## Rodapé
 

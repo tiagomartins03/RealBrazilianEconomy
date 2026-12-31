@@ -62,7 +62,7 @@ de cada fonte e salva em `data/lake/_estado/calendario/<fonte>.json`; se a consu
 | Agenda | Origem | Indicadores |
 |---|---|---|
 | IBGE | `servicodados.ibge.gov.br/api/v3/calendario/{produto}` | IPCA, IPCA-15, PIM, PMC, PMS, PIB, desocupação |
-| Banco Central | arquivos `.ics` do [Calendário do BC](https://www.bcb.gov.br/acessoinformacao/calendariobc_ics) | Focus, Copom, IBC-Br, crédito, endividamento |
+| Banco Central | arquivos `.ics` do [Calendário do BC](https://www.bcb.gov.br/acessoinformacao/calendariobc_ics) | Focus, Copom, IBC-Br, crédito, endividamento, resultado das estatais |
 | MTE | data da pasta do mês no FTP | Novo CAGED (próxima: estimada, 30 dias depois) |
 | — | último dado recebido | dólar (próxima: estimada, dia útil seguinte) |
 
@@ -120,12 +120,16 @@ interpretá-la:
 | `caged_saldo` | Novo CAGED - saldo de empregos formais | Ipeadata · `CAGED12_SALDONAJU12` | mensal | pessoas | Emprego | bom | não |
 | `caged_estoque` | Novo CAGED - estoque de empregos formais | BCB SGS · [28763](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=28763) | mensal | pessoas | Emprego | bom | não |
 | `caged_estoque_dessaz` | Empregos formais - estoque com ajuste sazonal | BCB SGS · [28784](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=28784) | mensal | pessoas | Emprego | bom | não |
+| `estatais_nfsp_total` | Estatais - necessidade de financiamento primária - total | BCB SGS · [4645](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=4645) | mensal | R$ milhões | Fiscal | ruim | não |
+| `estatais_nfsp_federais` | Estatais - necessidade de financiamento primária - federais | BCB SGS · [4646](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=4646) | mensal | R$ milhões | Fiscal | ruim | não |
+| `estatais_nfsp_estaduais` | Estatais - necessidade de financiamento primária - estaduais | BCB SGS · [4647](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=4647) | mensal | R$ milhões | Fiscal | ruim | não |
+| `estatais_nfsp_municipais` | Estatais - necessidade de financiamento primária - municipais | BCB SGS · [4648](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=4648) | mensal | R$ milhões | Fiscal | ruim | não |
 
 ### Defasados
 
 | Série (`serie_id`) | Nome | Fonte · código | Freq. | Unidade | Pilar | Subir é | Na análise de tendência |
 |---|---|---|---|---|---|---|---|
-| `pib_trimestral` | PIB trimestral - índice com ajuste sazonal | BCB SGS · [22099](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=22099) | trimestral | índice | Atividade | bom | sim |
+| `pib_trimestral` | PIB trimestral - índice com ajuste sazonal | BCB SGS · [22109](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=22109) | trimestral | índice | Atividade | bom | sim |
 | `desocupacao` | Taxa de desocupação (PNAD Contínua) | BCB SGS · [24369](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=24369) | mensal | % | Emprego | ruim | sim |
 | `inadimplencia` | Inadimplência da carteira de crédito - total | BCB SGS · [21082](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=21082) | mensal | % | Crédito | ruim | sim |
 | `endividamento_familias` | Endividamento das famílias (% da renda de 12 meses) | BCB SGS · [29037](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=29037) | mensal | % da renda | Crédito | ruim | sim |

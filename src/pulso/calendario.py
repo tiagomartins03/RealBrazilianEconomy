@@ -81,6 +81,8 @@ DIVULGACOES = [
                "bcb_sgs", "bcb", _CREDITO, "concessoes_credito"),
     Divulgacao("endividamento", "Endividamento das famílias", "Banco Central", "Mensal",
                "bcb_sgs", "bcb", _CREDITO, "endividamento_familias"),
+    Divulgacao("estatais", "Resultado das estatais", "Banco Central", "Mensal",
+               "bcb_sgs", "bcb", "Estatísticas fiscais", "estatais_nfsp_total"),
     Divulgacao("pib", "PIB trimestral", "IBGE", "Trimestral",
                "ibge_sidra", "ibge", "9300", "pib", "T"),
 ]  # fmt: skip

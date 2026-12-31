@@ -16,12 +16,17 @@ com um resultado visível.
 - [x] `pulso atualizar`: ingestão + dbt + painel num comando; local como modo oficial ([ADR 0007](adr/0007-execucao-local-como-padrao.md))
 - [x] Docker: imagem do pipeline e Airflow 3 local com a DAG semanal ([ADR 0008](adr/0008-docker-e-airflow-local.md))
 
+- [x] Agenda oficial de divulgação de cada fonte ([fontes e séries](fontes-e-series.md))
+- [x] Novo CAGED por duas fontes (Ipeadata e FTP do MTE), usando a mais nova, com checagem diária
+- [x] Comparação do momento atual com governos que enfrentaram recessão (PIB, atividade e emprego)
+- [x] Aba das estatais: resultado primário desde 2002
+- [ ] Executar a DAG `caged_diario` no Airflow (hoje só o carregamento é testado, no CI)
+
 ## Fase 1: mais sinais
 
 | Fonte | O que entra | Por que é difícil |
 |---|---|---|
 | IBGE SIDRA | Produção industrial (PIM), varejo (PMC), serviços (PMS); vintages antigas do PIB | Tabelas diferentes por pesquisa; o conector da 5932 já existe |
-| Novo CAGED | Saldo de empregos formais por mês | Arquivos grandes (FTP) |
 | Receita Federal (CNPJ) | Abertura e fechamento de empresas por mês | ~5 GB zipados; exige particionamento |
 | ONS | Carga de energia (proxy de atividade em tempo quase real) | Série diária, boa para nowcasting |
 | Tesouro Nacional | Curva de juros (inclinação 10a–1a: inversão antecede recessões) | Montar a curva a partir dos títulos |

@@ -25,6 +25,7 @@
     --text-secondary: #55686c;
     --series-1: #00769b;
     --series-2: #d97a00;
+    --series-3: #8a4f7d;
     --faixa: rgba(18, 52, 59, 0.08);
     --faixa-texto: #6b7c80;
     --good: #0b7a1f;
@@ -44,6 +45,7 @@
       --text-secondary: #a3b3b6;
       --series-1: #2f9db8;
       --series-2: #d07a1c;
+      --series-3: #b565a6;
       --faixa: rgba(255, 255, 255, 0.09);
       --faixa-texto: #93a4a7;
       --good: #35b34a;
@@ -79,6 +81,16 @@
   #g-topo text { font: 600 14px var(--fonte); fill: var(--petroleo); }
   #g-topo .ano { fill: #fff; font-weight: 500; }
   #g-topo .agora { font-size: 34px; font-weight: 800; font-stretch: 80%; }
+
+  /* Abas: "Indicadores" (padrão) e "Estatais". Só o conteúdo da aba aberta aparece. */
+  .abas { display: flex; gap: 4px; margin-right: auto; }
+  .abas a { padding: 6px 14px; color: var(--petroleo); text-decoration: none; font-weight: 700; font-size: 16px; }
+  .abas a:hover { box-shadow: inset 0 -3px var(--petroleo); }
+  .abas a[aria-current="page"] { background: var(--petroleo); color: #fff; box-shadow: none; }
+  body:not([data-aba="estatais"]) .so-estatais { display: none !important; }
+  body[data-aba="estatais"] :is(.so-indicadores, .indice, main > section:not(.so-estatais)) { display: none !important; }
+  .chave { display: inline-block; width: 12px; height: 12px; margin-right: 6px; }
+  main > section.so-estatais.primeira::before { display: none; }
 
   .numeros { background: var(--petroleo); color: #fff; padding-block: 8px 36px; }
   .indice { background: var(--surface-0); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
@@ -205,13 +217,17 @@
 <body>
 <header>
   <div class="topo">
-    <div class="linha"><p class="marca">Pulso Econômico</p><span id="topo-gerado"></span></div>
-    <h1 id="manchete">Como está a economia brasileira</h1>
-    <p class="legenda">Quanto maior a mancha, mais sinais antecedentes da economia estão piorando (média de 3 meses).
+    <div class="linha"><p class="marca">Pulso Econômico</p>
+      <nav class="abas" aria-label="Abas"><a href="#indicadores" aria-current="page">Indicadores</a><a href="#estatais">Estatais</a></nav><span id="topo-gerado"></span></div>
+    <h1 id="manchete" class="so-indicadores">Como está a economia brasileira</h1>
+    <p class="legenda so-indicadores">Quanto maior a mancha, mais sinais antecedentes da economia estão piorando (média de 3 meses).
       As faixas marcam as recessões oficiais.</p>
-    <svg id="g-topo" role="img" aria-label="Parte dos sinais antecedentes que está piorando, desde 2004"></svg>
+    <svg id="g-topo" class="so-indicadores" role="img" aria-label="Parte dos sinais antecedentes que está piorando, desde 2004"></svg>
+    <h1 id="est-manchete" class="so-estatais">Resultado das empresas estatais</h1>
+    <p class="legenda so-estatais" id="est-legenda" style="margin-bottom:0;padding-bottom:32px"></p>
   </div>
-  <div class="numeros"><div class="tiles" id="tiles"></div></div>
+  <div class="numeros so-indicadores"><div class="tiles" id="tiles"></div></div>
+  <div class="numeros so-estatais"><div class="tiles" id="est-tiles"></div></div>
 </header>
 <nav class="indice" aria-label="Seções"><div>
   <a href="#risco">Recessão</a><a href="#pib">PIB</a><a href="#atividade">Atividade</a><a href="#inflacao">Inflação</a>
@@ -296,6 +312,35 @@
       <span id="atividade-nota"></span>
     </p>
     <div class="rolagem"><table class="atividade" id="t-atividade"></table></div>
+
+    <h3 style="font-size:28px;line-height:1.15;margin:48px 0 8px">PIB e atividade: o momento atual e o de governos que enfrentaram recessão</h3>
+    <p class="nota">
+      Quanto cada indicador estava acima ou abaixo do nível do segundo turno da eleição. Linha subindo é economia
+      crescendo; descendo, encolhendo. A área cinza é a recessão daquele governo, segundo o CODACE.
+    </p>
+    <div class="controles">
+      <label for="sel-ativ" class="nota" style="margin:0">Indicador</label>
+      <select id="sel-ativ" style="min-width:0"></select>
+      <label for="sel-ativ-gov" class="nota" style="margin:0">Comparar 2026 com</label>
+      <select id="sel-ativ-gov" style="min-width:0"></select>
+    </div>
+    <p class="manchete" id="ativ-leitura"></p>
+    <div id="g-ativ-gov" class="grafico" style="height:440px" role="img" aria-label="Indicador escolhido em relação ao nível do segundo turno, em 2026 e no governo escolhido"></div>
+    <h3 style="font-size:20px;margin:28px 0 4px">Os 11 indicadores no mesmo momento de cada governo</h3>
+    <div class="controles">
+      <label for="sel-ativ-quando" class="nota" style="margin:0">Crescimento em um ano</label>
+      <select id="sel-ativ-quando" style="min-width:0">
+        <option value="0">Até o mesmo momento de 2026</option>
+        <option value="12">Nos 12 meses seguintes</option>
+      </select>
+    </div>
+    <table class="governos" id="t-ativ-gov"></table>
+    <p class="nota" style="margin-top:12px;max-width:none">
+      Fonte: IBGE e Banco Central, índices com ajuste sazonal. Na tabela, a média de três meses contra a dos mesmos
+      meses do ano anterior; no PIB, o trimestre contra o mesmo trimestre do ano anterior. No gráfico, o PIB é comparado
+      com o 3º trimestre do ano da eleição, o último antes do segundo turno. “–” indica que a série não tem dados
+      daquela época. Ter um ponto de partida parecido não significa que o caminho será o mesmo.
+    </p>
   </section>
 
   <section id="inflacao">
@@ -467,6 +512,55 @@
     </table></div>
   </section>
 
+  <section class="so-estatais primeira">
+    <h2 id="h-est-anos">Resultado primário das estatais por ano</h2>
+    <p class="nota">
+      Barras acima do zero são superávit; abaixo, déficit. O ponto é o total do ano, e as faixas marcam o governo
+      federal de cada época. Em 2016, a faixa muda em maio, quando Temer assumiu.
+      <b>As estatais estaduais e municipais respondem a governadores e prefeitos</b>, não ao presidente.
+    </p>
+    <p class="nota" style="display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 8px;color:var(--text-primary)">
+      <span><i class="chave" style="background:var(--series-1)"></i>Federais</span>
+      <span><i class="chave" style="background:var(--series-2)"></i>Estaduais</span>
+      <span><i class="chave" style="background:var(--series-3)"></i>Municipais</span>
+      <span><i class="chave" style="background:var(--text-primary);border-radius:50%"></i>Total</span>
+      <span style="color:var(--text-secondary)">R$ bilhões, corrigidos pela inflação</span>
+    </p>
+    <div class="rolagem" id="est-rolagem"><div id="g-est-anos" class="grafico" style="height:480px;min-width:760px" role="img" aria-label="Resultado primário das estatais federais, estaduais e municipais por ano"></div></div>
+  </section>
+
+  <section class="so-estatais">
+    <h2 id="h-est-gov">Comparação entre governos</h2>
+    <p class="nota">
+      Quanto as estatais somaram de resultado desde a posse, mês a mês. Linha subindo é superávit; descendo, déficit.
+      A comparação começa pelas federais, as únicas sob comando do presidente.
+    </p>
+    <div class="controles">
+      <label for="sel-est-gov" class="nota" style="margin:0">Comparar o atual com</label>
+      <select id="sel-est-gov" style="min-width:0"></select>
+      <label for="sel-est-esfera" class="nota" style="margin:0">Estatais</label>
+      <select id="sel-est-esfera" style="min-width:0">
+        <option value="federais">Federais</option>
+        <option value="estaduais">Estaduais</option>
+        <option value="municipais">Municipais</option>
+        <option value="total">Todas</option>
+      </select>
+    </div>
+    <p class="manchete" id="est-leitura"></p>
+    <div id="g-est-gov" class="grafico" style="height:420px" role="img" aria-label="Resultado acumulado das estatais desde a posse, no governo atual e no escolhido"></div>
+    <p class="nota" style="max-width:none"><b>Atenção a dezembro de 2019:</b> o Tesouro repassou cerca de R$ 9,6 bilhões a estatais,
+      R$ 7,6 bilhões deles à Emgepron, que constrói navios para a Marinha. O resultado das federais
+      naquele mês teve o mesmo tamanho, o que indica que o salto do governo Bolsonaro veio desse repasse. <span id="est-sem-dez"></span></p>
+    <h3 style="font-size:20px;margin:28px 0 4px">Média por ano em cada governo</h3>
+    <p class="nota" id="est-tabela-nota"></p>
+    <table class="governos" id="t-est"></table>
+    <p class="nota" style="margin-top:12px;max-width:none">
+      Fonte: Banco Central (séries 4645 a 4648) e IBGE. Resultado primário é receita menos despesa, sem contar juros.
+      Exclui Petrobras, Eletrobras e estatais financeiras, como Banco do Brasil e Caixa. Investimentos entram como
+      despesa, por isso déficit aqui não é o mesmo que prejuízo no balanço da empresa.
+    </p>
+  </section>
+
 </main>
 <footer>
   <span id="rodape"></span><br>
@@ -507,7 +601,7 @@ const cor = (nome) => getComputedStyle(document.documentElement).getPropertyValu
 const tema = () => ({
   texto: cor("--text-primary"), texto2: cor("--text-secondary"), grid: cor("--grid"),
   borda: cor("--border"), superficie: cor("--surface-1"),
-  s1: cor("--series-1"), s2: cor("--series-2"), faixa: cor("--faixa"), faixaTexto: cor("--faixa-texto"),
+  s1: cor("--series-1"), s2: cor("--series-2"), s3: cor("--series-3"), faixa: cor("--faixa"), faixaTexto: cor("--faixa-texto"),
   alerta: cor("--critical"), atencao: cor("--warning"),
 });
 
@@ -1098,7 +1192,7 @@ function renderSituacao() {
 const FONTES = { bcb_sgs: "BCB/SGS", bcb_focus: "BCB/Focus", ibge_sidra: "IBGE/SIDRA", ipeadata: "Ipeadata" };
 const ROTULO_AVALIACAO = { melhorando: "melhorando", piorando: "piorando", estavel: "estável" };
 const PILAR = { juros: "juros", externo: "setor externo", credito: "crédito", atividade: "atividade",
-  inflacao: "inflação", emprego: "emprego" };
+  inflacao: "inflação", emprego: "emprego", fiscal: "contas públicas" };
 const sinal = (v, casas) => {
   const r = Number(v.toFixed(casas));  // sem sinal quando arredonda para zero ("0,00", não "−0,00")
   return (r > 0 ? "+" : r < 0 ? "−" : "") + num(Math.abs(v), casas);
@@ -1590,12 +1684,59 @@ const empregoDessaz = {};
 const recessaoDoGov = (g) => D.recessoes.find((r) => r.inicio === g.recessao);
 const fmtGov = (v, medida) => (v == null ? "–" : medida === "pct" ? sinal(v, 2) + "%" : pessoas(v, true));
 
+// Opções do seletor de governo; `semDados(g)` desliga os que a série não alcança.
+const opcoesGov = (semDados = () => false) => GOVERNOS.map((g, i) => {
+  const r = recessaoDoGov(g), de = r?.inicio.slice(0, 4), ate = r?.fim.slice(0, 4), falta = semDados(g);
+  const extra = falta ? " (sem dados)" : r ? ` (recessão de ${de === ate ? de : `${de}–${ate.slice(2)}`})` : "";
+  return `<option value="${i}"${falta ? " disabled" : ""}>${rotuloGov(g)}${extra}</option>`;
+}).join("");
+const pctEixo = (v) => num(v, 1).replace("-", "−") + "%";
+
+// Gráfico de um governo contra o atual, em meses desde o segundo turno. `dele` e `atual` são
+// pontos [mês, valor]; `data(gov, mês)` escreve o período no tooltip.
+function desenharGovernos(id, t, { g, dele, atual, fmt, eixo, data, rotulo }) {
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: 24, top: 40, bottom: 28, containLabel: true };
+  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
+  opt.xAxis = { ...opt.xAxis, type: "value", min: JANELA_GOV[0], max: JANELA_GOV[1], interval: 6,
+    axisLine: { onZero: false, lineStyle: { color: t.borda } },
+    axisLabel: { color: t.texto2, formatter: (k) => (k === 0 ? "2º turno" : k > 0 ? `+${k}` : `−${-k}`) } };
+  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2,
+    formatter: eixo } };
+  opt.tooltip.formatter = (ps) => {
+    const k = ps[0].value[0];
+    const onde = k === 0 ? "Mês do 2º turno" : `${Math.abs(k)} ${Math.abs(k) === 1 ? "mês" : "meses"} ${k > 0 ? "depois" : "antes"} do 2º turno`;
+    return `<b>${onde}</b><br>` + ps.map((p) => {
+      const gov = p.seriesName === rotuloGov(ATUAL) ? ATUAL : g;
+      return `${p.marker}${gov.nome}, ${data(gov, k)}: <b>${fmt(p.value[1])}</b>`;
+    }).join("<br>");
+  };
+  const r = recessaoDoGov(g);
+  const inicioRec = r && Math.max(JANELA_GOV[0], mesesEntre(g.eleicao, r.inicio));
+  const linhaDele = linha(rotuloGov(g), dele, t.s1, t);
+  linhaDele.endLabel = { show: false };
+  if (r) linhaDele.markArea = { silent: true, itemStyle: { color: t.faixa },
+    label: { color: t.texto2, fontSize: 12, position: inicioRec > 0 && inicioRec < 18 ? "insideTopLeft" : "insideTopRight" },
+    data: [[{ name: `Recessão (${g.nome})`, xAxis: inicioRec },
+      { xAxis: Math.min(JANELA_GOV[1], mesesEntre(g.eleicao, r.fim)) }]] };
+  linhaDele.markLine = { silent: true, symbol: "none", label: { show: false }, data: [
+    { xAxis: 0, lineStyle: { color: t.texto, type: "dashed", width: 1.5 } },
+    { yAxis: 0, lineStyle: { color: t.texto2, type: "solid", width: 1 } }] };
+  const linhaAtual = linha(rotuloGov(ATUAL), atual, t.s2, t);
+  linhaAtual.lineStyle.width = 3.5;
+  linhaAtual.z = 4;
+  linhaAtual.endLabel = { show: false };
+  linhaAtual.markPoint = { silent: true, symbol: "circle", symbolSize: 11, itemStyle: { color: t.s2, borderColor: t.superficie, borderWidth: 2 },
+    label: { show: true, position: atual.at(-1)[0] < 0 ? [-62, 16] : [16, -20], color: t.texto, fontSize: 13, fontWeight: 700,
+      textBorderColor: t.superficie, textBorderWidth: 4, formatter: rotulo ?? fmt(atual.at(-1)[1]) },
+    data: [{ coord: atual.at(-1) }] };
+  opt.series = [linhaDele, linhaAtual];
+  grafico(id).setOption(opt, true);
+}
+
 function prepararGovernos() {
-  const sel = document.getElementById("sel-gov");
-  sel.innerHTML = GOVERNOS.map((g, i) => {
-    const r = recessaoDoGov(g), de = r?.inicio.slice(0, 4), ate = r?.fim.slice(0, 4);
-    return `<option value="${i}">${rotuloGov(g)}${r ? ` (recessão de ${de === ate ? de : `${de}–${ate.slice(2)}`})` : ""}</option>`;
-  }).join("");
+  document.getElementById("sel-gov").innerHTML = opcoesGov();
   for (const id of ["sel-gov", "sel-gov-medida"])
     document.getElementById(id).addEventListener("change", () => renderGovernos(tema()));
   renderTabelaGovernos();
@@ -1614,43 +1755,8 @@ function renderGovernos(t) {
     `${mesAno(ultimo)}: <b>${fmtGov(a, medida)}</b>${medida === "vagas" ? " vagas" : ""}. No mesmo ponto do governo ` +
     `${g.nome} (${mesAno(mesDoGov(g, agora))}): <b>${fmtGov(b, medida)}</b>.`;
 
-  const opt = base(t);
-  delete opt.dataZoom;
-  opt.grid = { left: 8, right: 24, top: 40, bottom: 28, containLabel: true };
-  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
-  opt.xAxis = { ...opt.xAxis, type: "value", min: JANELA_GOV[0], max: JANELA_GOV[1], interval: 6,
-    axisLine: { onZero: false, lineStyle: { color: t.borda } },
-    axisLabel: { color: t.texto2, formatter: (k) => (k === 0 ? "2º turno" : k > 0 ? `+${k}` : `−${-k}`) } };
-  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2,
-    formatter: medida === "pct" ? (v) => num(v, 1).replace("-", "−") + "%" : pessoasEixo } };
-  opt.tooltip.formatter = (ps) => {
-    const k = ps[0].value[0];
-    const onde = k === 0 ? "Mês do 2º turno" : `${Math.abs(k)} ${Math.abs(k) === 1 ? "mês" : "meses"} ${k > 0 ? "depois" : "antes"} do 2º turno`;
-    return `<b>${onde}</b><br>` + ps.map((p) => {
-      const gov = p.seriesName === rotuloGov(ATUAL) ? ATUAL : g;
-      return `${p.marker}${gov.nome}, ${mesAno(mesDoGov(gov, k))}: <b>${fmtGov(p.value[1], medida)}</b>`;
-    }).join("<br>");
-  };
-  const r = recessaoDoGov(g);
-  const dele = linha(rotuloGov(g), pontos(g), t.s1, t);
-  dele.endLabel = { show: false };
-  if (r) dele.markArea = { silent: true, itemStyle: { color: t.faixa },
-    label: { color: t.texto2, fontSize: 12, position: "insideTopRight" },
-    data: [[{ name: `Recessão (${g.nome})`, xAxis: Math.max(JANELA_GOV[0], mesesEntre(g.eleicao, r.inicio)) },
-      { xAxis: Math.min(JANELA_GOV[1], mesesEntre(g.eleicao, r.fim)) }]] };
-  dele.markLine = { silent: true, symbol: "none", label: { show: false }, data: [
-    { xAxis: 0, lineStyle: { color: t.texto, type: "dashed", width: 1.5 } },
-    { yAxis: 0, lineStyle: { color: t.texto2, type: "solid", width: 1 } }] };
-  const atual = linha(rotuloGov(ATUAL), pontos(ATUAL), t.s2, t);
-  atual.lineStyle.width = 3.5;
-  atual.z = 4;
-  atual.endLabel = { show: false };
-  atual.markPoint = { silent: true, symbol: "circle", symbolSize: 11, itemStyle: { color: t.s2, borderColor: t.superficie, borderWidth: 2 },
-    label: { show: true, position: [16, -20], color: t.texto, fontSize: 13, fontWeight: 700,
-      textBorderColor: t.superficie, textBorderWidth: 4, formatter: fmtGov(a, medida) },
-    data: [{ coord: [agora, a] }] };
-  opt.series = [dele, atual];
-  grafico("g-gov").setOption(opt, true);
+  desenharGovernos("g-gov", t, { g, dele: pontos(g), atual: pontos(ATUAL), fmt: (v) => fmtGov(v, medida),
+    eixo: medida === "pct" ? pctEixo : pessoasEixo, data: (gov, k) => mesAno(mesDoGov(gov, k)) });
 }
 
 function renderTabelaGovernos() {
@@ -1687,6 +1793,84 @@ function renderTabelaGovernos() {
           return `<td class="${classe(g)}">${v == null ? (l.depois && g === ATUAL ? "a ver" : "–") : l.fmt(v)}</td>`;
         }).join("") + "</tr>";
     }).join("") + "</tbody>";
+}
+
+// ---------- PIB e atividade: governos que enfrentaram recessão ----------
+const SETOR_ATIVIDADE = { prod_industria_geral: "indústria", prod_industria_transformacao: "fábricas, sem extração",
+  pmc_restrita: "comércio", pmc_ampliada: "comércio, com veículos e construção",
+  pms_total: "serviços", pms_familias: "serviços às famílias" };
+let INDICADORES_GOV = [{ id: "pib_trimestral", nome: "PIB", trimestral: true },
+  ...D.atividade_linhas.map((l) => ({ id: l.serie_id, nome: l.subitem ? `IBC-Br ${l.rotulo}` : l.rotulo }))];
+const nomeIndicador = (i) => i.nome + (SETOR_ATIVIDADE[i.id] ? ` (${SETOR_ATIVIDADE[i.id]})` : i.id === "ibc_br" ? " (prévia do PIB)" : "");
+// O PIB do trimestre fica no mês do meio, e a base é o 3º trimestre: o último antes da eleição.
+const baseDoGov = (ind, g) => valorEm(ind.id, mesDoGov(g, ind.trimestral ? -3 : 0));
+const periodoGov = (ind, g, k) => mesDoGov(g, ind.trimestral ? k - 1 : k);
+
+// Crescimento em um ano até `iso`: média de 3 meses contra a de um ano antes. No PIB, a taxa do IBGE.
+function crescimentoAnual(ind, iso) {
+  if (ind.trimestral) return pibTotal.find((p) => p.periodo === iso)?.var_ano_anterior ?? null;
+  const media = (fim) => {
+    const v = [-2, -1, 0].map((k) => valorEm(ind.id, isoMes(somaMeses(paraData(iso), fim + k))));
+    return v.some((x) => x == null) ? null : (v[0] + v[1] + v[2]) / 3;
+  };
+  const agora = media(0), antes = media(-12);
+  return agora == null || antes == null ? null : 100 * (agora / antes - 1);
+}
+const mesmoMomento = (ind, g, depois = 0) =>
+  mesDoGov(g, mesesEntre(ATUAL.eleicao, ultimoDe(ind.id).periodo) + depois);
+
+function prepararAtividadeGov() {
+  INDICADORES_GOV = INDICADORES_GOV.filter((ind) => ultimoDe(ind.id));
+  const sel = document.getElementById("sel-ativ"), selGov = document.getElementById("sel-ativ-gov");
+  sel.innerHTML = INDICADORES_GOV.map((ind, i) => `<option value="${i}">${nomeIndicador(ind)}</option>`).join("");
+  const atualizarGovernos = () => {
+    const antes = selGov.value || "0";
+    selGov.innerHTML = opcoesGov((g) => baseDoGov(INDICADORES_GOV[sel.value], g) == null);
+    selGov.value = selGov.options[antes].disabled ? "0" : antes;
+  };
+  atualizarGovernos();
+  sel.addEventListener("change", () => { atualizarGovernos(); renderAtividadeGov(tema()); });
+  selGov.addEventListener("change", () => renderAtividadeGov(tema()));
+  document.getElementById("sel-ativ-quando").addEventListener("change", renderTabelaAtividadeGov);
+  renderTabelaAtividadeGov();
+}
+
+function renderAtividadeGov(t) {
+  const ind = INDICADORES_GOV[document.getElementById("sel-ativ").value];
+  const g = GOVERNOS[document.getElementById("sel-ativ-gov").value];
+  // Antes de sair o dado do segundo turno, ainda não há nível de 2026 com que comparar.
+  if (baseDoGov(ind, ATUAL) == null || baseDoGov(ind, g) == null) return;
+  const pontos = (gov) => {
+    const nivel = baseDoGov(ind, gov), pts = [];
+    for (let k = JANELA_GOV[0]; k <= JANELA_GOV[1]; k++) {
+      const v = valorEm(ind.id, periodoGov(ind, gov, k));
+      if (v != null) pts.push([k, 100 * (v / nivel - 1)]);
+    }
+    return pts;
+  };
+  const quando = (iso) => periodoTexto(iso, ind.trimestral ? "T" : "M");
+  const cresce = (gov, depois) => {
+    const v = crescimentoAnual(ind, mesmoMomento(ind, gov, depois));
+    return v == null ? "sem dado" : pctSinal(v);
+  };
+  document.getElementById("ativ-leitura").innerHTML =
+    `${ind.nome} em um ano, até ${quando(ultimoDe(ind.id).periodo)}: <b>${cresce(ATUAL)}</b>. No mesmo ponto do governo ` +
+    `${g.nome} (${quando(mesmoMomento(ind, g))}): <b>${cresce(g)}</b>; nos 12 meses seguintes, <b>${cresce(g, 12)}</b>.`;
+  desenharGovernos("g-ativ-gov", t, { g, dele: pontos(g), atual: pontos(ATUAL), fmt: pctSinal, eixo: pctEixo,
+    data: (gov, k) => quando(periodoGov(ind, gov, k)), rotulo: quando(ultimoDe(ind.id).periodo) });
+}
+
+function renderTabelaAtividadeGov() {
+  const depois = Number(document.getElementById("sel-ativ-quando").value);
+  const colunas = [ATUAL, ...GOVERNOS];
+  const classe = (g) => `num nowrap${g === ATUAL ? " atual" : ""}`;
+  document.getElementById("t-ativ-gov").innerHTML =
+    `<thead><tr><th>Indicador</th><th>Dado de 2026</th>${colunas.map((g) => `<th class="${classe(g)}">${rotuloGov(g)}</th>`).join("")}</tr></thead><tbody>` +
+    INDICADORES_GOV.map((ind) => `<tr><td>${nomeIndicador(ind)}</td><td class="nowrap">${periodoTexto(ultimoDe(ind.id).periodo, ind.trimestral ? "T" : "M")}</td>` +
+      colunas.map((g) => {
+        const v = crescimentoAnual(ind, mesmoMomento(ind, g, depois));
+        return `<td class="${classe(g)}">${v == null && depois && g === ATUAL ? "a ver" : pctSinal(v)}</td>`;
+      }).join("") + "</tr>").join("") + "</tbody>";
 }
 
 // ---------- endividamento das famílias ----------
@@ -1833,11 +2017,203 @@ function renderFontes() {
   document.getElementById("topo-gerado").textContent = `Painel atualizado em ${gerado}.`;
 }
 
+// ---------- aba das estatais ----------
+// Meses de cada governo. No mês da troca (maio de 2016), o resultado conta para quem assumiu.
+// Ao começar um mandato novo, inclua uma linha: a última é tratada como o governo atual.
+const MANDATOS = [
+  { nome: "FHC", inicio: "2002-01-01", fim: "2002-12-01", parcial: true },
+  { nome: "Lula 1", inicio: "2003-01-01", fim: "2006-12-01" },
+  { nome: "Lula 2", inicio: "2007-01-01", fim: "2010-12-01" },
+  { nome: "Dilma 1", inicio: "2011-01-01", fim: "2014-12-01" },
+  { nome: "Dilma 2", inicio: "2015-01-01", fim: "2016-04-01" },
+  { nome: "Temer", inicio: "2016-05-01", fim: "2018-12-01" },
+  { nome: "Bolsonaro", inicio: "2019-01-01", fim: "2022-12-01" },
+  { nome: "Lula 3", inicio: "2023-01-01", fim: "2026-12-01" },
+];
+const ESFERAS = [["federais", "Federais", "s1"], ["estaduais", "Estaduais", "s2"], ["municipais", "Municipais", "s3"]];
+const bi = (v) => (v == null ? "–" : `${sinal(v, 1)} bi`);
+const reais = (v) => { const s = sinal(v, 1); return `${s.replace(/\d.*/, "")}R$\u00a0${s.replace(/^\D/, "")}\u00a0bi`; };
+const governoAtual = MANDATOS.at(-1);
+let estatais = null; // { ultimo, valor(esfera, mês), anos, somaAno(esfera, ano) }
+
+// O Banco Central publica a necessidade de financiamento (déficit positivo), em R$ milhões do mês.
+// Aqui o sinal é invertido e o valor vai para R$ bilhões do último mês, corrigido pelo IPCA.
+function calcularEstatais() {
+  const linhas = D.estatais || [];
+  const ultimo = linhas.filter((p) => p.serie_id === "estatais_nfsp_total").at(-1)?.periodo;
+  if (!ultimo || !porSerie.ipca_mensal) return null;
+  const nivel = {};
+  let n = 1;
+  for (const p of porSerie.ipca_mensal) if (p.periodo <= ultimo) nivel[p.periodo] = n *= 1 + p.valor / 100;
+  const real = {};
+  for (const p of linhas) real[`${p.serie_id.replace("estatais_nfsp_", "")}|${p.periodo}`] =
+    (-p.valor / 1000) * (n / (nivel[p.periodo] ?? n));
+  const valor = (esfera, iso) => real[`${esfera}|${iso}`];
+  const ateMes = paraData(ultimo).getMonth() + 1, anoFim = paraData(ultimo).getFullYear();
+  const anos = Array.from({ length: anoFim - 2001 }, (_, i) => 2002 + i);
+  const somaAno = (esfera, ano) => {
+    let s = 0;
+    for (let m = 1; m <= ateMes; m++) s += valor(esfera, `${ano}-${String(m).padStart(2, "0")}-01`) ?? 0;
+    return s;
+  };
+  return { ultimo, valor, anos, somaAno, ateMes };
+}
+
+const mesesDoMandato = (g) => {
+  const fim = g.fim < estatais.ultimo ? g.fim : estatais.ultimo;
+  return Array.from({ length: Math.max(0, mesesEntre(g.inicio, fim) + 1) }, (_, i) => isoMes(somaMeses(paraData(g.inicio), i)));
+};
+const somaMandato = (esfera, g) => mesesDoMandato(g).reduce((s, iso) => s + (estatais.valor(esfera, iso) ?? 0), 0);
+const MESES_EXTENSO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
+  "outubro", "novembro", "dezembro"];
+const periodoEstatais = () => (estatais.ateMes === 1 ? "janeiro" : `janeiro a ${MESES_EXTENSO[estatais.ateMes - 1]}`);
+
+function prepararEstatais() {
+  estatais = calcularEstatais();
+  if (!estatais) { document.querySelector('.abas a[href="#estatais"]').remove(); return; }
+  const { anos, somaAno, ultimo } = estatais, ano = anos.at(-1), total = somaAno("total", ano);
+  const todos = anos.map((a) => somaAno("total", a));
+  const extremo = total === Math.min(...todos) ? ", o pior resultado da série" : total === Math.max(...todos) ? ", o melhor resultado da série" : "";
+  titulo("est-manchete", `Estatais têm ${total < 0 ? "déficit" : "superávit"} de R$ ${num(Math.abs(total), 1)} bilhões em ${ano}${total < 0 || total > 0 ? extremo : ""}.`);
+  titulo("est-legenda", `Resultado primário de ${periodoEstatais()}, comparado com o mesmo período desde ${anos[0]}, em reais de ` +
+    `${mesAno(ultimo)} (corrigido pelo IPCA). Fora Petrobras, Eletrobras e bancos públicos.`);
+  document.getElementById("est-tiles").innerHTML = [["total", "Todas as estatais"], ...ESFERAS].map(([id, nome]) =>
+    `<div class="tile"><div class="rotulo">${nome}</div><div class="valor">${bi(somaAno(id, ano))}</div>` +
+    `<div class="sub">reais; em ${ano - 1}, ${bi(somaAno(id, ano - 1))}</div></div>`).join("");
+  const negativos = todos.filter((v) => v < 0).length;
+  titulo("h-est-anos", `No vermelho em ${negativos} dos ${anos.length} anos da série`);
+
+  const sel = document.getElementById("sel-est-gov");
+  sel.innerHTML = MANDATOS.slice(0, -1).map((g, i) => (g.parcial ? "" : `<option value="${i}">${g.nome} (${anosMandato(g)})</option>`)).join("");
+  sel.value = String(MANDATOS.length - 2);
+  for (const id of ["sel-est-gov", "sel-est-esfera"])
+    document.getElementById(id).addEventListener("change", () => renderEstataisGoverno(tema()));
+  renderTabelaEstatais();
+}
+const anosMandato = (g) => (g.inicio.slice(0, 4) === g.fim.slice(0, 4) ? g.inicio.slice(0, 4) : `${g.inicio.slice(0, 4)}–${g.fim.slice(2, 4)}`);
+
+function renderEstataisAnos(t) {
+  const { anos, somaAno } = estatais, ano = anos.at(-1);
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: 12, top: 30, bottom: 28, containLabel: true };
+  opt.legend = { show: false };
+  // Eixo de valor, e não de categorias, para a faixa do governo poder mudar no meio de 2016.
+  opt.xAxis = { ...opt.xAxis, type: "value", min: anos[0] - 0.5, max: ano + 0.5, interval: 1,
+    axisLabel: { show: false }, axisLine: { onZero: false, lineStyle: { color: t.borda } } };
+  const eixoAnos = { type: "category", data: anos.map(String), position: "bottom", axisTick: { show: false },
+    axisLine: { show: false }, axisLabel: { color: t.texto2, hideOverlap: true, interval: (i) => (anos.length - 1 - i) % 2 === 0 } };
+  opt.xAxis = [opt.xAxis, eixoAnos];
+  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2, formatter: (v) => num(v, 0).replace("-", "−") + " bi" } };
+  opt.tooltip.axisPointer = { type: "none" };
+  opt.tooltip.trigger = "item";
+  const posicao = (iso) => { const d = paraData(iso); return d.getFullYear() - 0.5 + d.getMonth() / 12; };
+  opt.tooltip.formatter = (p) => {
+    const a = p.seriesType === "bar" ? anos[p.dataIndex] : p.value[0];
+    const govs = MANDATOS.filter((g) => +g.inicio.slice(0, 4) <= a && +g.fim.slice(0, 4) >= a).map((g) => g.nome).join(" e ");
+    return `<b>${a}</b>, ${periodoEstatais()} · ${govs}<br>` + ESFERAS.map(([id, nome, cor]) =>
+      `<span style="display:inline-block;width:10px;height:10px;margin-right:6px;background:${t[cor]}"></span>${nome}: <b>${reais(somaAno(id, a))}</b>`).join("<br>") +
+      `<br>Total: <b>${reais(somaAno("total", a))}</b>`;
+  };
+  const barras = ESFERAS.map(([id, nome, cor]) => ({ name: nome, type: "bar", stack: "e", xAxisIndex: 1, barWidth: "68%",
+    itemStyle: { color: t[cor], borderColor: t.superficie, borderWidth: 0.5 }, data: anos.map((a) => somaAno(id, a)) }));
+  const faixas = { type: "line", data: [], silent: true };
+  faixas.markArea = { silent: true, label: { color: t.texto2, fontSize: 13, fontWeight: 600, position: "top", distance: 6 },
+    data: MANDATOS.map((g, i) => [{ name: g.nome, xAxis: Math.max(anos[0] - 0.5, posicao(g.inicio)),
+      itemStyle: { color: i % 2 ? t.faixa : "transparent" } },
+      { xAxis: Math.min(ano + 0.5, MANDATOS[i + 1] ? posicao(MANDATOS[i + 1].inicio) : ano + 0.5) }]) };
+  faixas.markLine = { silent: true, symbol: "none", label: { show: false },
+    data: [{ yAxis: 0, lineStyle: { color: t.texto, type: "solid", width: 1.5 } }] };
+  const pontos = { name: "Total", type: "scatter", symbolSize: 9, z: 5, itemStyle: { color: t.texto, borderColor: t.superficie, borderWidth: 2 },
+    label: { show: true, position: "bottom", distance: 8, color: t.texto, fontWeight: 700, fontSize: 13,
+      textBorderColor: t.superficie, textBorderWidth: 3, formatter: (p) => (p.value[0] >= ano - 1 ? sinal(p.value[1], 1) : "") },
+    data: anos.map((a) => [a, somaAno("total", a)]) };
+  opt.series = [faixas, ...barras, pontos];
+  grafico("g-est-anos").setOption(opt, true);
+  const rol = document.getElementById("est-rolagem"); // no celular, começa pelos anos recentes
+  rol.scrollLeft = rol.scrollWidth;
+}
+
+function renderEstataisGoverno(t) {
+  const g = MANDATOS[document.getElementById("sel-est-gov").value], sel = document.getElementById("sel-est-esfera");
+  const esfera = sel.value;
+  const acumulado = (gov) => {
+    let s = 0;
+    return [[0, 0], ...mesesDoMandato(gov).map((iso, i) => [i + 1, (s += estatais.valor(esfera, iso) ?? 0)])];
+  };
+  const atual = acumulado(governoAtual), dele = acumulado(g), n = atual.at(-1)[0], k = Math.min(n, dele.at(-1)[0]);
+  const quais = esfera === "total" ? "todas as estatais somam" : `as estatais ${esfera} somam`;
+  const fed = somaMandato("federais", governoAtual);
+  titulo("h-est-gov", `Federais somam ${fed < 0 ? "déficit" : "superávit"} de R$\u00a0${num(Math.abs(fed), 1)}\u00a0bilhões no governo atual`);
+  document.getElementById("est-leitura").innerHTML = `Em ${n} meses de ${governoAtual.nome}, ${quais} <b>${reais(atual.at(-1)[1])}</b>. ` +
+    (k < n ? `O governo ${g.nome} durou ${k} meses e somou <b>${reais(dele[k][1])}</b>; com ${k} meses, o atual tinha <b>${reais(atual[k][1])}</b>.`
+      : `Com o mesmo tempo, o governo ${g.nome} tinha <b>${reais(dele[k][1])}</b>.`);
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: 84, top: 40, bottom: 28, containLabel: true };
+  opt.legend = { top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
+  opt.xAxis = { ...opt.xAxis, type: "value", min: 0, max: 48, interval: 12, axisLine: { onZero: false, lineStyle: { color: t.borda } },
+    axisLabel: { color: t.texto2, formatter: (v) => (v === 0 ? "Posse" : v === 12 ? "1 ano" : `${v / 12} anos`) } };
+  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2, formatter: (v) => num(v, 0).replace("-", "−") + " bi" } };
+  opt.tooltip.formatter = (ps) => {
+    const m = ps[0].value[0];
+    return `<b>${m === 0 ? "Posse" : `${m} ${m === 1 ? "mês" : "meses"} de governo`}</b><br>` + ps.map((p) => {
+      const gov = p.seriesName.startsWith(governoAtual.nome) ? governoAtual : g;
+      return `${p.marker}${gov.nome}${m ? `, ${mesAno(isoMes(somaMeses(paraData(gov.inicio), m - 1)))}` : ""}: <b>${reais(p.value[1])}</b>`;
+    }).join("<br>");
+  };
+  const lDele = linha(g.nome, dele, t.s1, t, bi(dele.at(-1)[1]));
+  const lAtual = linha(`${governoAtual.nome} (atual)`, atual, t.s2, t, bi(atual.at(-1)[1]));
+  lAtual.lineStyle.width = 3.5;
+  lAtual.endLabel = { ...lAtual.endLabel, fontWeight: 700, fontSize: 13 };
+  lDele.markLine = { silent: true, symbol: "none", label: { show: false },
+    data: [{ yAxis: 0, lineStyle: { color: t.texto2, type: "solid", width: 1 } }] };
+  opt.series = [lDele, lAtual];
+  grafico("g-est-gov").setOption(opt, true);
+}
+
+function renderTabelaEstatais() {
+  const b = MANDATOS.find((g) => g.nome === "Bolsonaro");
+  const semDez = somaMandato("federais", b) - estatais.valor("federais", "2019-12-01");
+  titulo("est-sem-dez", `Sem esse mês, as federais somariam ${reais(semDez)} no governo dele, e não ${reais(somaMandato("federais", b))}.`);
+  titulo("est-tabela-nota", `Em R$ bilhões de ${mesAno(estatais.ultimo)}. A média permite comparar governos de duração diferente. ` +
+    `De FHC, só há dados de 2002.`);
+  const colunas = [...ESFERAS, ["total", "Todas"]];
+  document.getElementById("t-est").innerHTML =
+    `<thead><tr><th>Governo</th><th>Período</th>${colunas.map(([, n]) => `<th class="num">${n}</th>`).join("")}` +
+    `<th class="num">Federais, soma do governo</th></tr></thead><tbody>` +
+    [...MANDATOS].reverse().map((g) => {
+      const meses = mesesDoMandato(g).length, cls = g === governoAtual ? " atual" : "";
+      if (!meses) return "";
+      const fim = g.fim < estatais.ultimo ? g.fim : estatais.ultimo;
+      return `<tr><td class="${cls}">${g.nome}${cls && " (atual)"}</td><td class="nowrap${cls}">${mesAno(g.inicio)} a ${mesAno(fim)}</td>` +
+        colunas.map(([id]) => `<td class="num nowrap${cls}">${bi((somaMandato(id, g) / meses) * 12)}</td>`).join("") +
+        `<td class="num nowrap${cls}">${bi(somaMandato("federais", g))}</td></tr>`;
+    }).join("") + "</tbody>";
+}
+
 // ---------- montagem ----------
+const abaAberta = () => (estatais && location.hash === "#estatais" ? "estatais" : "indicadores");
+
+function abrirAba() {
+  const aba = abaAberta(), mudou = document.body.dataset.aba !== aba;
+  document.body.dataset.aba = aba;
+  document.querySelectorAll(".abas a").forEach((a) =>
+    a.getAttribute("href") === `#${aba}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (!mudou) return;
+  renderTopo();
+  renderGraficos();
+  Object.values(graficos).forEach((g) => g.resize()); // a janela pode ter mudado com a aba fechada
+  const alvo = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (alvo) alvo.scrollIntoView(); else window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+// Só desenha a aba aberta: um gráfico criado escondido ficaria com largura zero.
 function renderGraficos() {
   const t = tema();
+  if (abaAberta() === "estatais") { renderEstataisAnos(t); renderEstataisGoverno(t); return; }
   renderRisco(t); renderPibComponentes(t); renderPibHistorico(t); renderInflacao(t); renderInflacaoPesou(t);
-  renderCagedFluxos(t); renderCagedSaldo(t); renderGovernos(t);
+  renderCagedFluxos(t); renderCagedSaldo(t); renderGovernos(t); renderAtividadeGov(t);
   renderEndividamento(t);
   renderComprometimento(t); renderSerie(t); renderFocus(t);
 }
@@ -1846,7 +2222,8 @@ if (!D || typeof echarts === "undefined") {
   document.querySelector("header").insertAdjacentHTML("afterbegin",
     '<p class="erro">Não foi possível carregar os dados ou a biblioteca de gráficos (precisa de internet para o ECharts).</p>');
 } else {
-  renderManchetes(); renderTopo(); renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); prepararGovernos(); renderDividaNumeros(); renderSituacao(); renderFontes(); preencherSelecao(); renderGraficos();
+  renderManchetes(); renderTopo(); renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); prepararGovernos(); prepararAtividadeGov(); renderDividaNumeros(); renderSituacao(); renderFontes(); preencherSelecao(); prepararEstatais(); abrirAba();
+  window.addEventListener("hashchange", abrirAba);
   document.getElementById("rodape").textContent =
     `Gerado em ${new Date(D.gerado_em).toLocaleString("pt-BR")}.`;
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderGraficos);
