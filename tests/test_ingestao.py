@@ -120,8 +120,10 @@ def test_serie_com_ajuste_sazonal_reestimado_e_buscada_inteira(tmp_path, monkeyp
 
     monkeypatch.setattr(ingestao.bcb_sgs, "buscar", buscar)
     marcas = {"bcb_sgs:caged_estoque_dessaz": "2026-11-01", "bcb_sgs:caged_estoque": "2026-11-01"}
+    marcas["bcb_sgs:pib_trimestral"] = "2026-07-01"
     agora = datetime(2026, 12, 30, 15, tzinfo=UTC)
     settings = ingestao.carregar_settings()
     ingestao.ingerir_sgs(Lake(str(tmp_path)), settings, marcas, agora)
     assert inicios["28784"] == settings.inicio_historico
+    assert inicios["22109"] == settings.inicio_historico  # PIB com ajuste (o 22099 é sem)
     assert inicios["28763"] > date(2025, 1, 1)

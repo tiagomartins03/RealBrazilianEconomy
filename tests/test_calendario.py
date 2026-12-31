@@ -100,3 +100,15 @@ def test_falha_na_agenda_mantem_a_anterior(tmp_path, monkeypatch, resultado):
     calendario.atualizar(lake, None, "bcb_focus", date(2026, 12, 30))
 
     assert lake.ler_json(calendario.arquivo_calendario("bcb_focus"), None) == salvo
+
+
+def test_series_das_estatais_ficam_fora_da_analise_de_tendencia():
+    """A aba das estatais lê o fato direto; déficit positivo não pode entrar no índice de risco."""
+    import csv
+    from pathlib import Path
+
+    seed = Path(__file__).parents[1] / "dbt" / "seeds" / "dim_serie.csv"
+    with seed.open(encoding="utf-8", newline="") as f:
+        estatais = {s["codigo_origem"]: s for s in csv.DictReader(f) if "estatais" in s["serie_id"]}
+    assert set(estatais) == {"4645", "4646", "4647", "4648"}
+    assert {s["nas_tendencias"] for s in estatais.values()} == {"false"}

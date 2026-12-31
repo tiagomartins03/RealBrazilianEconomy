@@ -24,11 +24,11 @@ conta na nuvem.
 | | |
 |---|---|
 | Fontes de dados | 5 APIs públicas: BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA (SIDRA 7060/7062) e Ipeadata, mais o FTP do MTE para o CAGED |
-| Séries no catálogo | 35, mais o PIB por setor e componente e ~450 categorias do IPCA e do IPCA-15 (9 grupos, 19 subgrupos, 51 itens, 377 subitens) |
+| Séries no catálogo | 39, mais o PIB por setor e componente e ~450 categorias do IPCA e do IPCA-15 (9 grupos, 19 subgrupos, 51 itens, 377 subitens) |
 | Histórico | desde 2000 (Focus desde 2010, PIB desde 1996, IPCA por item desde 2020) |
 | Modelos dbt | 23 modelos em 3 camadas, 5 seeds, 80 testes de qualidade |
-| Testes Python | 67 testes (pytest), mais a validação da DAG no CI |
-| Painel | um único arquivo HTML (~4 MB) com 13 seções, sem servidor |
+| Testes Python | 68 testes (pytest), mais a validação da DAG no CI |
+| Painel | um único arquivo HTML (~4 MB) com duas abas (Indicadores e Estatais), sem servidor |
 | Formas de rodar | `pulso atualizar` local, Docker, ou Airflow 3 no Docker com agenda semanal e checagem diária do CAGED |
 
 ## Glossário rápido
@@ -41,6 +41,7 @@ conta na nuvem.
 | **Polaridade** | +1 se subir é bom para a economia (PIB), −1 se subir é ruim (desemprego) |
 | **Difusão** | % dos indicadores antecedentes que estão piorando |
 | **Intensidade** | Quanto, em média, os antecedentes pioram, medido em desvios padrão |
+| **Resultado primário** | Receita menos despesa, sem contar juros. Positivo é superávit; negativo, déficit |
 | **CODACE** | Comitê da FGV que data oficialmente as recessões brasileiras |
 | **AUC** | Nota de 0,5 (sorte) a 1 (perfeito) para a capacidade de um sinal separar dois grupos |
 | **Impacto (p.p.)** | Variação do preço × peso do item: quantos pontos do IPCA vieram daquele item |

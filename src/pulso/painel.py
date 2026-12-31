@@ -91,6 +91,13 @@ CONSULTAS = {
         where serie_id like 'caged_%'
         order by serie_id, data_referencia
     """,
+    # Resultado das estatais (aba própria): também fica fora de mart_tendencias.
+    "estatais": """
+        select serie_id, data_referencia as periodo, valor
+        from gold.fct_observacao
+        where serie_id like 'estatais_%'
+        order by serie_id, data_referencia
+    """,
     "series": """
         select serie_id, nome, fonte, unidade, frequencia, pilar, polaridade, tipo_indicador,
                explicacao

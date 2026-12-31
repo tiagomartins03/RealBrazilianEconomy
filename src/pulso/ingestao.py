@@ -59,7 +59,7 @@ JANELA_REVISAO = {
 
 # O ajuste sazonal é reestimado para a série inteira a cada mês. Com a janela de revisão, a série
 # ficaria com um pedaço de cada estimativa e um salto falso na emenda: busca-se tudo sempre.
-SERIES_INTEIRAS = {"caged_estoque_dessaz"}
+SERIES_INTEIRAS = {"caged_estoque_dessaz", "pib_trimestral"}
 
 INICIO_FOCUS = date(2010, 1, 1)
 
