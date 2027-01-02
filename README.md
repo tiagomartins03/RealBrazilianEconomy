@@ -86,8 +86,8 @@ estiver de pé (com o Docker Desktop aberto). Se você ativar a DAG fora do hor�
 uma vez, referente à última terça.
 
 A DAG `caged_diario` roda nos dias úteis, às 17h de Brasília: compara o CAGED do Ipeadata com o do
-Ministério do Trabalho e, se uma das fontes tiver dado novo, grava e refaz o painel. Sem novidade,
-ela para na comparação. Ative as duas DAGs, uma de cada vez: a carga simultânea disputa o DuckDB.
+Ministério do Trabalho, busca o Ibovespa e os juros futuros e, se houver dado novo, grava e refaz o
+painel. Sem novidade, ela para na comparação. Ative as duas DAGs, uma de cada vez: a carga simultânea disputa o DuckDB.
 
 Nos dois modos, `data/` e `dashboard/build/` são as mesmas pastas da execução local: dá para
 alternar entre `uv run pulso atualizar` e o Docker sem perder nada. Detalhes no
@@ -225,7 +225,7 @@ O que funciona hoje, tudo localmente:
   indicadores, Focus e agenda das fontes, mais as abas Desempenho e Estatais (`pulso atualizar`)
 - Docker e Airflow 3: a DAG semanal roda de ponta a ponta no `docker compose`; a `caged_diario` carrega
   no CI, mas ainda não foi executada no Airflow
-- 70 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
+- 72 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
 
 O que falta está no [roadmap](docs/roadmap.md).
 

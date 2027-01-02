@@ -27,7 +27,7 @@ conta na nuvem.
 | Séries no catálogo | 42, mais o PIB por setor e componente e ~450 categorias do IPCA e do IPCA-15 (9 grupos, 19 subgrupos, 51 itens, 377 subitens) |
 | Histórico | desde 2000 (Focus desde 2010, PIB desde 1996, IPCA por item desde 2020) |
 | Modelos dbt | 23 modelos em 3 camadas, 5 seeds, 80 testes de qualidade |
-| Testes Python | 70 testes (pytest), mais a validação da DAG no CI |
+| Testes Python | 72 testes (pytest), mais a validação da DAG no CI |
 | Painel | um único arquivo HTML (~5 MB) com três abas (Indicadores, Desempenho e Estatais), sem servidor |
 | Formas de rodar | `pulso atualizar` local, Docker, ou Airflow 3 no Docker com agenda semanal e checagem diária do CAGED |
 

@@ -67,7 +67,8 @@ docker compose --profile airflow up -d --build
 1. Abra http://localhost:8081. Não há login, e a porta só aceita conexões desta máquina.
 2. Ative a DAG `pulso_semanal` (botão de pausa). Se ativada fora do horário, ela roda uma vez,
    referente à última terça.
-3. Quando ela terminar, ative a `caged_diario`, que procura dados novos do CAGED nos dias úteis, às 17h.
+3. Quando ela terminar, ative a `caged_diario`, que procura dados novos do CAGED, da bolsa e dos
+   juros futuros nos dias úteis, às 17h.
    Não ative as duas ao mesmo tempo: a carga simultânea disputa o DuckDB.
 4. Para rodar na hora, use o botão **Trigger**.
 

@@ -107,6 +107,8 @@ em que o valor de fato mudou.
   e tem timeout de 60 segundos.
 - **Estado parcial:** o estado é gravado após cada fonte. Se o IBGE cair, o que veio do Banco
   Central não se perde.
+- **Ipeadata fora do ar:** o CAGED vem do MTE, e o Ibovespa e os juros ficam para a execução seguinte.
+  Só a primeira carga depende do Ipeadata, que tem o histórico do CAGED.
 - **Airflow:** cada tarefa tem mais 2 tentativas, com 10 minutos de intervalo.
 
 ## Transformação (dbt)
@@ -263,8 +265,8 @@ flowchart LR
 
 ### DAG `caged_diario`
 
-Roda nos dias úteis, 20h UTC (17h em Brasília). Compara o CAGED do Ipeadata com o do MTE e, se houver
-dado novo, grava, roda o `dbt build` e refaz o painel. Sem novidade, para na comparação. Ela carrega
+Roda nos dias úteis, 20h UTC (17h em Brasília). Compara o CAGED do Ipeadata com o do MTE, busca o
+Ibovespa e os juros futuros e, se houver dado novo, grava, roda o `dbt build` e refaz o painel. Sem novidade, para na comparação. Ela carrega
 no CI, mas ainda não foi executada no Airflow.
 
 ### Imagens Docker
