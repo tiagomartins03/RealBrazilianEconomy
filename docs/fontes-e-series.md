@@ -7,29 +7,29 @@ a nenhuma das instituições.
 
 | Fonte | Instituição | API | Módulo | O que traz |
 |---|---|---|---|---|
-| **BCB SGS** | Banco Central | `api.bcb.gov.br/dados/serie/bcdata.sgs.{código}/dados` | `fontes/bcb_sgs.py` | Selic, dólar, crédito, inadimplência, IBC-Br, IPCA agregado, desemprego, endividamento, estoque do CAGED |
+| **BCB SGS** | Banco Central | `api.bcb.gov.br/dados/serie/bcdata.sgs.{código}/dados` | `fontes/bcb_sgs.py` | Selic, dólar, crédito, inadimplência, IBC-Br, IPCA agregado, PIB, desemprego, endividamento, estoque do CAGED, resultado das estatais, juros de 12 meses até 2019 |
 | **BCB Focus** | Banco Central | Olinda OData, `ExpectativasMercadoAnuais` | `fontes/bcb_focus.py` | medianas das expectativas de PIB, IPCA, Selic e câmbio |
 | **IBGE SIDRA** | IBGE | `apisidra.ibge.gov.br/values/t/{tabela}/...` | `fontes/ibge_sidra.py` | PIB trimestral (5932), produção industrial (8887, 8888), varejo (8880, 8881), serviços (5906, 8688) |
 | **IBGE IPCA** | IBGE | SIDRA, tabelas 7060 (IPCA) e 7062 (IPCA-15) | `fontes/ibge_ipca.py` | variação, peso e acumulados de cada grupo, subgrupo, item e subitem |
-| **Ipeadata** | Ipea | OData v4, `ValoresSerie(SERCODIGO='...')` | `fontes/ipeadata.py` | Novo CAGED: admissões, desligamentos e saldo |
+| **Ipeadata** | Ipea | OData v4, `ValoresSerie(SERCODIGO='...')` | `fontes/ipeadata.py` | Novo CAGED: admissões, desligamentos e saldo; Ibovespa (fechamento diário da B3); juros prefixados de 12 meses (Anbima) |
 | **MTE** | Ministério do Trabalho | FTP `ftp.mtps.gov.br/pdet/microdados/NOVO CAGED` | `fontes/mte_caged.py` | os mesmos números do Novo CAGED, a partir dos microdados, no dia da divulgação |
 | **CODACE** | FGV IBRE | seed `codace_recessoes` (manual) | — | datas oficiais das recessões |
 | **Metas de inflação** | CMN | seed `metas_inflacao` (manual) | — | meta e tolerância por ano |
 
 ### Quando cada fonte atualiza
 
-A DAG roda toda terça. A tabela mostra a cadência de publicação de cada órgão, isto é, quando o
+A DAG principal roda toda terça. A tabela mostra a cadência de publicação de cada órgão, isto é, quando o
 dado novo realmente aparece.
 
 | Indicadores | Frequência | Atraso típico |
 |---|---|---|
-| Dólar (PTAX) | diária, em dias úteis | 1 dia |
+| Dólar (PTAX), Ibovespa, juros futuros | diária, em dias úteis | 1 dia |
 | Meta Selic | diária; muda nas reuniões do Copom (~45 dias) | imediato |
 | Boletim Focus | semanal, às segundas | dias |
 | IPCA | mensal | ~10 dias após o mês |
 | IPCA-15 | mensal | sai no fim do próprio mês |
 | PIM, PMC, PMS | mensal | ~5 a 6 semanas |
-| Novo CAGED, crédito, inadimplência, desocupação | mensal | ~1 mês |
+| Novo CAGED, crédito, inadimplência, desocupação, estatais | mensal | ~1 mês |
 | IBC-Br | mensal | ~2,5 meses |
 | Endividamento e comprometimento de renda | mensal | ~2 a 3 meses |
 | PIB trimestral | trimestral | ~2 meses após o trimestre |
@@ -64,7 +64,7 @@ de cada fonte e salva em `data/lake/_estado/calendario/<fonte>.json`; se a consu
 | IBGE | `servicodados.ibge.gov.br/api/v3/calendario/{produto}` | IPCA, IPCA-15, PIM, PMC, PMS, PIB, desocupação |
 | Banco Central | arquivos `.ics` do [Calendário do BC](https://www.bcb.gov.br/acessoinformacao/calendariobc_ics) | Focus, Copom, IBC-Br, crédito, endividamento, resultado das estatais |
 | MTE | data da pasta do mês no FTP | Novo CAGED (próxima: estimada, 30 dias depois) |
-| — | último dado recebido | dólar (próxima: estimada, dia útil seguinte) |
+| — | último dado recebido | dólar, Ibovespa e juros futuros (próxima: estimada, dia útil seguinte) |
 
 Quando a agenda oficial ainda não traz a próxima data, o painel estima pelo intervalo típico (7, 30
 ou 91 dias) e marca como estimativa.
@@ -98,6 +98,17 @@ interpretá-la:
 | `focus_cambio` | Focus: câmbio no fim do ano corrente (mediana) | BCB Focus · `Câmbio` | semanal | R$/US$ | Setor externo | ruim | sim |
 | `prod_bens_capital` | Produção industrial - bens de capital (dessaz.) | IBGE SIDRA · [8887/12607/543/129278](https://sidra.ibge.gov.br/tabela/8887) | mensal | índice | Atividade | bom | sim |
 | `prod_bens_duraveis` | Produção industrial - bens de consumo duráveis (dessaz.) | IBGE SIDRA · [8887/12607/543/129301](https://sidra.ibge.gov.br/tabela/8887) | mensal | índice | Atividade | bom | sim |
+| `ibovespa` | Ibovespa - fechamento | Ipeadata · `GM366_IBVSP366` | diária | pontos | Mercado | bom | não |
+| `juros_12m_swap` | Juros de 12 meses - swap DI x pré 360 dias (até set/2019) | BCB SGS · [7806](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=7806) | diária | % a.a. | Juros | ruim | não |
+| `juros_12m_ltn` | Juros de 12 meses - taxa prefixada das LTN | Ipeadata · `ANBIMA366_TJTLN12366` | diária | % a.a. | Juros | ruim | não |
+
+O Ibovespa e os juros de 12 meses ficam fora da análise de tendência e do risco de recessão: servem só à aba
+Desempenho.
+
+**Por que duas séries de juros.** O Banco Central parou de publicar a taxa de swap em 30/09/2019. A das LTN segue
+até hoje, mas as datas dela no Ipeadata estão embaralhadas de 2002 a 2018 (há taxas em fins de semana). O painel
+usa o swap até setembro de 2019 e a LTN depois. Em 2019, quando as duas existem e estão corretas, a diferença
+média entre elas foi de 0,02 ponto percentual.
 
 ### Coincidentes
 
@@ -139,9 +150,10 @@ interpretá-la:
 | `comprometimento_renda_juros` | Comprometimento de renda com juros (dessaz.) | BCB SGS · [29033](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=29033) | mensal | % da renda | Crédito | ruim | sim |
 | `comprometimento_renda_amortizacao` | Comprometimento de renda com amortização (dessaz.) | BCB SGS · [29036](https://www3.bcb.gov.br/sgspub/consultarvalores/consultarValoresSeries.do?method=consultarValores&optSelecionaSerie=29036) | mensal | % da renda | Crédito | ruim | sim |
 
-Os quatro indicadores do CAGED vindos de fluxo (admissões, desligamentos e saldo) e o estoque
-ficam fora da análise de tendência: não têm ajuste sazonal e são mostrados na seção própria do
-painel. O estoque com ajuste sazonal (`caged_estoque_dessaz`) também fica fora e serve à comparação entre governos.
+Admissões, desligamentos, saldo e estoque do CAGED ficam fora da análise de tendência: não têm ajuste
+sazonal e são mostrados na seção própria do painel. O estoque com ajuste (`caged_estoque_dessaz`)
+também fica fora e serve à comparação entre governos, na aba Desempenho. As séries das estatais só
+alimentam a aba Estatais.
 
 ## Outros conjuntos
 

@@ -78,3 +78,32 @@ def test_compactar_itens_inflacao_agrupa_por_indice_e_mes():
     assert c["categorias"] == {"7323": ["1103028", "Tomate", 4, "Alimentação e bebidas"]}
     assert c["valores"]["ipca15"]["2026-11-01"] == [["7323", 1.23, None, 0.433, 0.005, None]]
     assert c["valores"]["ipca15"]["2026-12-01"] == [["7323", 16.52, 161.3, 0.433, 0.072, 0.32]]
+
+
+def test_semanal_usa_a_ultima_cotacao_de_segunda_a_domingo():
+    import duckdb
+
+    from pulso.painel import CONSULTAS
+
+    con = duckdb.connect()
+    con.execute("create schema gold")
+    con.execute("""
+        create table gold.fct_observacao as
+        select * from (values
+            ('dolar_venda', date '2026-10-22', 5.00),
+            ('dolar_venda', date '2026-10-23', 5.04),  -- sexta antes do segundo turno (25/10)
+            ('dolar_venda', date '2026-10-26', 5.30),
+            ('dolar_venda', date '2026-10-30', 5.42),
+            ('selic_meta', date '2026-10-31', 13.75),
+            ('juros_12m_ltn', date '2014-10-26', 11.95),  -- data trocada na origem: descartada
+            ('juros_12m_swap', date '2014-10-24', 11.82),
+            ('juros_12m_ltn', date '2026-10-30', 14.32)
+        ) as t (serie_id, data_referencia, valor)
+    """)
+    linhas = con.execute(CONSULTAS["semanal"]).fetchall()
+    assert [(i, s, d, float(v)) for i, s, d, v in linhas] == [
+        ("dolar_venda", date(2026, 10, 19), date(2026, 10, 23), 5.04),
+        ("dolar_venda", date(2026, 10, 26), date(2026, 10, 30), 5.42),
+        ("juros_12m", date(2014, 10, 20), date(2014, 10, 24), 11.82),
+        ("juros_12m", date(2026, 10, 26), date(2026, 10, 30), 14.32),
+    ]

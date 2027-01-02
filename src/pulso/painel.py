@@ -98,6 +98,28 @@ CONSULTAS = {
         where serie_id like 'estatais_%'
         order by serie_id, data_referencia
     """,
+    # Dólar, bolsa e juros no fim de cada semana (última cotação de segunda a domingo), para a aba
+    # Desempenho. Na semana do segundo turno (um domingo), é a última cotação antes da votação.
+    # Juros de 12 meses: swap do Banco Central enquanto existe (set/2019) e LTN da Anbima depois.
+    # A série da LTN no Ipeadata tem datas trocadas antes de 2019, inclusive em fins de semana.
+    "semanal": """
+        with diario as (
+            select case when serie_id like 'juros_12m_%' then 'juros_12m' else serie_id end
+                       as serie_id,
+                   data_referencia, valor
+            from gold.fct_observacao
+            where serie_id in ('dolar_venda', 'ibovespa', 'juros_12m_swap')
+                or (serie_id = 'juros_12m_ltn' and data_referencia >= date '2019-10-01')
+        )
+        select serie_id,
+               date_trunc('week', data_referencia)::date as semana,
+               max(data_referencia) as data,
+               arg_max(valor, data_referencia) as valor
+        from diario
+        where data_referencia >= date '2002-10-01'
+        group by 1, 2
+        order by 1, 2
+    """,
     "series": """
         select serie_id, nome, fonte, unidade, frequencia, pilar, polaridade, tipo_indicador,
                explicacao

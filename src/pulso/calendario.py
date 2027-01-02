@@ -1,8 +1,8 @@
 """Agenda de divulgação das fontes: quando cada indicador saiu e quando sai de novo.
 
-Usa as agendas oficiais do IBGE (API de calendário) e do Banco Central (arquivos .ics). Duas
-divulgações não têm agenda que dê para consultar e ficam marcadas como estimativa: o dólar (todo
-dia útil) e o Novo CAGED (o FTP do MTE só mostra o que já foi publicado).
+Usa as agendas oficiais do IBGE (API de calendário) e do Banco Central (arquivos .ics). Algumas
+divulgações não têm agenda que dê para consultar e ficam marcadas como estimativa: dólar, Ibovespa
+e juros futuros (todo dia útil) e o Novo CAGED (o FTP do MTE só mostra o que já foi publicado).
 
 A agenda é buscada junto com a ingestão de cada fonte e guardada em
 ``_estado/calendario/<fonte>.json``. Ela é um complemento: se a consulta falhar, a ingestão segue
@@ -59,6 +59,10 @@ _CREDITO = "Estatísticas monetárias e de crédito"
 DIVULGACOES = [
     Divulgacao("dolar", "Dólar (PTAX)", "Banco Central", "Diária, em dias úteis",
                "bcb_sgs", None, "", "dolar_venda", "D"),
+    Divulgacao("ibovespa", "Ibovespa", "B3, via Ipeadata", "Diária, em dias úteis",
+               "ipeadata", None, "", "ibovespa", "D"),
+    Divulgacao("juros_12m", "Juros futuros de 12 meses", "Anbima, via Ipeadata",
+               "Diária, em dias úteis", "ipeadata", None, "", "juros_12m_ltn", "D"),
     Divulgacao("focus", "Boletim Focus", "Banco Central", "Semanal",
                "bcb_focus", "bcb", "Focus", "focus", "D"),
     Divulgacao("selic", "Meta da Selic (Copom)", "Banco Central", "8 reuniões por ano",

@@ -18,8 +18,9 @@ O painel reúne num só lugar:
 - **Emprego e dívidas:** admissões, desligamentos e saldo do Novo CAGED; endividamento e
   comprometimento de renda das famílias.
 - **Expectativas:** a evolução semanal do Boletim Focus.
-- **Comparação entre governos:** o momento atual contra o de governos que enfrentaram recessão, no
-  PIB, nos índices de atividade e no emprego formal.
+- **Aba Desempenho:** variação semanal do dólar, da bolsa (Ibovespa) e dos juros futuros de 12
+  meses depois do segundo turno, comparando as eleições desde 2002. Traz também o PIB, a atividade
+  e o emprego de hoje contra os de governos que enfrentaram recessão.
 - **Aba Estatais:** resultado primário das estatais federais, estaduais e municipais desde 2002,
   corrigido pela inflação, com comparação entre governos.
 
@@ -57,7 +58,7 @@ O `atualizar` faz tudo em sequência:
 
 Se algum teste do dbt falhar, o painel não é regerado e continua mostrando a última versão boa.
 A primeira execução baixa o histórico desde 2000 e leva alguns minutos; as seguintes só buscam o
-que mudou. Não há agendamento: rode o comando quando quiser dados novos. O Focus sai às segundas.
+que mudou. Neste modo não há agendamento: rode o comando quando quiser dados novos. O Focus sai às segundas.
 
 Para recomeçar do zero, apague a pasta `data/`.
 
@@ -105,11 +106,11 @@ A UI do Airflow fica sem login e só escuta em `127.0.0.1`: é para uso local, n
 ```mermaid
 flowchart LR
     subgraph Fontes
-        SGS[BCB SGS<br/>24 séries]
+        SGS[BCB SGS<br/>25 séries]
         FOCUS[BCB Focus<br/>4 indicadores]
         SIDRA[IBGE SIDRA<br/>PIB, PIM, PMC, PMS]
         IPCA[IBGE IPCA e IPCA-15<br/>por item]
-        IPEA[Ipeadata<br/>Novo CAGED]
+        IPEA[Ipeadata<br/>Novo CAGED, Ibovespa, juros futuros]
     end
     subgraph Lake["data/ (local)"]
         LAND[(landing<br/>Parquet append-only)]
@@ -149,8 +150,7 @@ uv run pytest -q; uv run ruff check .               # testes e lint
 ```
 
 Rodar de novo é seguro. A ingestão retoma da última data vista (`data/lake/_estado/`, um
-arquivo por fonte), relê só
-a janela de revisão de cada série e o dbt não cria versões duplicadas.
+arquivo por fonte) e relê só a janela de revisão de cada série, e o dbt não cria versões duplicadas.
 
 O painel é um único HTML com os dados dos marts gold embutidos. Ele não precisa de servidor, dá
 para mandar o arquivo para alguém. Os gráficos usam o ECharts via CDN, então é preciso ter
@@ -203,7 +203,7 @@ stg_ibge__sidra    ──▶  int_sidra_versoes       ──▶  mart_pib
 ```
 src/pulso/            ingestão (fontes/, lake.py, ingestao.py) e CLI
 dbt/                  projeto dbt (models/, seeds/, macros/, tests/)
-airflow/dags/         DAG semanal (roda pelo compose.yaml, perfil airflow)
+airflow/dags/         DAGs semanal e do CAGED (rodam pelo compose.yaml, perfil airflow)
 Dockerfile, compose.yaml   imagens pulso e airflow; Postgres do Airflow
 dashboard/build/      painel gerado (ignorado pelo git); template em src/pulso/painel.html
 infra/terraform/      código de infraestrutura, não aplicado; não é preciso para rodar o projeto
@@ -216,17 +216,16 @@ tests/                pytest
 
 O que funciona hoje, tudo localmente:
 
-- Ingestão de 5 fontes (BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA e Ipeadata): 39 séries no
+- Ingestão de 5 fontes (BCB SGS, BCB Focus, IBGE SIDRA, IBGE IPCA e Ipeadata): 42 séries no
   catálogo desde 2000, PIB trimestral por setor e componente desde 1996 e ~450 categorias do IPCA
   e do IPCA-15 desde 2020
 - `dbt build`: 5 seeds, 23 modelos e 80 testes passando
 - Idempotência: uma segunda execução não cria versões duplicadas
 - Painel HTML com risco de recessão, PIB, atividade, inflação, CAGED, endividamento, situação dos
-  indicadores, Focus, agenda das fontes, comparação entre governos e aba das estatais
-  (`pulso atualizar`)
+  indicadores, Focus e agenda das fontes, mais as abas Desempenho e Estatais (`pulso atualizar`)
 - Docker e Airflow 3: a DAG semanal roda de ponta a ponta no `docker compose`; a `caged_diario` carrega
   no CI, mas ainda não foi executada no Airflow
-- 68 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
+- 70 testes em pytest (fontes, lógica incremental, CLI, painel) e CI com pipeline real
 
 O que falta está no [roadmap](docs/roadmap.md).
 
@@ -237,7 +236,8 @@ O que falta está no [roadmap](docs/roadmap.md).
 - [IBGE — SIDRA](https://sidra.ibge.gov.br/): Contas Nacionais Trimestrais
   ([5932](https://sidra.ibge.gov.br/tabela/5932)), PIM-PF, PMC, PMS, IPCA
   ([7060](https://sidra.ibge.gov.br/tabela/7060)) e IPCA-15 ([7062](https://sidra.ibge.gov.br/tabela/7062))
-- [Ipeadata](https://www.ipeadata.gov.br/): Novo CAGED (Ministério do Trabalho e Emprego)
+- [Ipeadata](https://www.ipeadata.gov.br/): Novo CAGED (Ministério do Trabalho e Emprego),
+  Ibovespa (B3) e juros prefixados de 12 meses (Anbima)
 - [MTE](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/estatisticas-trabalho): microdados do Novo CAGED
 - [CODACE/FGV IBRE](https://portalibre.fgv.br/codace): datação dos ciclos de negócios brasileiros
 

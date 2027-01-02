@@ -82,15 +82,16 @@
   #g-topo .ano { fill: #fff; font-weight: 500; }
   #g-topo .agora { font-size: 34px; font-weight: 800; font-stretch: 80%; }
 
-  /* Abas: "Indicadores" (padrão) e "Estatais". Só o conteúdo da aba aberta aparece. */
+  /* Abas: "Indicadores" (padrão), "Desempenho" e "Estatais". Só o conteúdo da aba aberta aparece. */
   .abas { display: flex; gap: 4px; margin-right: auto; }
   .abas a { padding: 6px 14px; color: var(--petroleo); text-decoration: none; font-weight: 700; font-size: 16px; }
   .abas a:hover { box-shadow: inset 0 -3px var(--petroleo); }
   .abas a[aria-current="page"] { background: var(--petroleo); color: #fff; box-shadow: none; }
   body:not([data-aba="estatais"]) .so-estatais { display: none !important; }
-  body[data-aba="estatais"] :is(.so-indicadores, .indice, main > section:not(.so-estatais)) { display: none !important; }
+  body:not([data-aba="desempenho"]) .so-desempenho { display: none !important; }
+  body:is([data-aba="estatais"], [data-aba="desempenho"]) :is(.so-indicadores, .indice, main > section:not([class*="so-"])) { display: none !important; }
   .chave { display: inline-block; width: 12px; height: 12px; margin-right: 6px; }
-  main > section.so-estatais.primeira::before { display: none; }
+  main > section.primeira::before { display: none; }
 
   .numeros { background: var(--petroleo); color: #fff; padding-block: 8px 36px; }
   .indice { background: var(--surface-0); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
@@ -218,15 +219,18 @@
 <header>
   <div class="topo">
     <div class="linha"><p class="marca">Pulso Econômico</p>
-      <nav class="abas" aria-label="Abas"><a href="#indicadores" aria-current="page">Indicadores</a><a href="#estatais">Estatais</a></nav><span id="topo-gerado"></span></div>
+      <nav class="abas" aria-label="Abas"><a href="#indicadores" aria-current="page">Indicadores</a><a href="#desempenho">Desempenho</a><a href="#estatais">Estatais</a></nav><span id="topo-gerado"></span></div>
     <h1 id="manchete" class="so-indicadores">Como está a economia brasileira</h1>
     <p class="legenda so-indicadores">Quanto maior a mancha, mais sinais antecedentes da economia estão piorando (média de 3 meses).
       As faixas marcam as recessões oficiais.</p>
     <svg id="g-topo" class="so-indicadores" role="img" aria-label="Parte dos sinais antecedentes que está piorando, desde 2004"></svg>
+    <h1 id="des-manchete" class="so-desempenho">Dólar, bolsa e juros depois do segundo turno</h1>
+    <p class="legenda so-desempenho" id="des-legenda" style="margin-bottom:0;padding-bottom:32px"></p>
     <h1 id="est-manchete" class="so-estatais">Resultado das empresas estatais</h1>
     <p class="legenda so-estatais" id="est-legenda" style="margin-bottom:0;padding-bottom:32px"></p>
   </div>
   <div class="numeros so-indicadores"><div class="tiles" id="tiles"></div></div>
+  <div class="numeros so-desempenho"><div class="tiles" id="des-tiles" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div></div>
   <div class="numeros so-estatais"><div class="tiles" id="est-tiles"></div></div>
 </header>
 <nav class="indice" aria-label="Seções"><div>
@@ -309,38 +313,8 @@
       Variação (%) dos índices com ajuste sazonal. Nas colunas de mês, contra o mês anterior; nas de
       trimestre, a média dos três meses contra a do trimestre anterior. Em vermelho, variação negativa;
       “—” é dado ainda não divulgado. PIM, PMC e PMS são do IBGE; o IBC-Br e seus setores, do Banco Central.
-      <span id="atividade-nota"></span>
     </p>
     <div class="rolagem"><table class="atividade" id="t-atividade"></table></div>
-
-    <h3 style="font-size:28px;line-height:1.15;margin:48px 0 8px">PIB e atividade: o momento atual e o de governos que enfrentaram recessão</h3>
-    <p class="nota">
-      Quanto cada indicador estava acima ou abaixo do nível do segundo turno da eleição. Linha subindo é economia
-      crescendo; descendo, encolhendo. A área cinza é a recessão daquele governo, segundo o CODACE.
-    </p>
-    <div class="controles">
-      <label for="sel-ativ" class="nota" style="margin:0">Indicador</label>
-      <select id="sel-ativ" style="min-width:0"></select>
-      <label for="sel-ativ-gov" class="nota" style="margin:0">Comparar 2026 com</label>
-      <select id="sel-ativ-gov" style="min-width:0"></select>
-    </div>
-    <p class="manchete" id="ativ-leitura"></p>
-    <div id="g-ativ-gov" class="grafico" style="height:440px" role="img" aria-label="Indicador escolhido em relação ao nível do segundo turno, em 2026 e no governo escolhido"></div>
-    <h3 style="font-size:20px;margin:28px 0 4px">Os 11 indicadores no mesmo momento de cada governo</h3>
-    <div class="controles">
-      <label for="sel-ativ-quando" class="nota" style="margin:0">Crescimento em um ano</label>
-      <select id="sel-ativ-quando" style="min-width:0">
-        <option value="0">Até o mesmo momento de 2026</option>
-        <option value="12">Nos 12 meses seguintes</option>
-      </select>
-    </div>
-    <table class="governos" id="t-ativ-gov"></table>
-    <p class="nota" style="margin-top:12px;max-width:none">
-      Fonte: IBGE e Banco Central, índices com ajuste sazonal. Na tabela, a média de três meses contra a dos mesmos
-      meses do ano anterior; no PIB, o trimestre contra o mesmo trimestre do ano anterior. No gráfico, o PIB é comparado
-      com o 3º trimestre do ano da eleição, o último antes do segundo turno. “–” indica que a série não tem dados
-      daquela época. Ter um ponto de partida parecido não significa que o caminho será o mesmo.
-    </p>
   </section>
 
   <section id="inflacao">
@@ -415,32 +389,6 @@
         <div id="g-caged-saldo" class="grafico" role="img" aria-label="Saldo de empregos formais por mês"></div>
       </div>
     </div>
-
-    <h3 style="font-size:28px;line-height:1.15;margin:36px 0 8px" id="gov-titulo">Emprego com ajuste sazonal: o momento atual e o de governos que enfrentaram recessão</h3>
-    <p class="nota">
-      Vagas criadas ou perdidas em cada mês, sem o efeito das épocas do ano. As linhas são alinhadas pelo mês do
-      segundo turno da eleição: a do governo que enfrentou a recessão e a de 2026. A área cinza é a recessão daquele
-      governo, segundo o CODACE.
-    </p>
-    <div class="controles">
-      <label for="sel-gov" class="nota" style="margin:0">Comparar 2026 com</label>
-      <select id="sel-gov" style="min-width:0"></select>
-      <label for="sel-gov-medida" class="nota" style="margin:0">Medida</label>
-      <select id="sel-gov-medida" style="min-width:0">
-        <option value="vagas">Vagas</option>
-        <option value="pct">% do total de empregos</option>
-      </select>
-    </div>
-    <p class="manchete" id="gov-leitura"></p>
-    <div id="g-gov" class="grafico" style="height:440px" role="img" aria-label="Variação mensal do emprego formal com ajuste sazonal, em meses desde o segundo turno"></div>
-    <h3 style="font-size:20px;margin:28px 0 4px">Como estava a economia no mesmo momento de cada governo</h3>
-    <p class="nota">Cada linha usa o mês mais recente já divulgado em 2026 e o mês equivalente de cada governo. “–” indica que a série do indicador começa depois daquela data.</p>
-    <table class="governos" id="t-gov"></table>
-    <p class="nota" style="margin-top:12px;max-width:none">
-      Fonte: Ministério do Trabalho e Banco Central (série 28784, estoque de empregos formais com ajuste sazonal), IBGE.
-      O CAGED mudou de método em 2020, então a comparação com os governos anteriores é aproximada. O Banco Central refaz
-      o ajuste todo mês, e os números recentes mudam. Ter um ponto de partida parecido não significa que o caminho será o mesmo.
-    </p>
   </section>
 
   <section id="dividas">
@@ -478,7 +426,7 @@
   </section>
 
   <section id="serie">
-    <h2 id="h-serie">Série histórica</h2>
+    <h2>Série histórica</h2>
     <div class="controles">
       <label for="sel-serie" class="nota" style="margin:0">Indicador</label>
       <select id="sel-serie"></select>
@@ -488,7 +436,7 @@
   </section>
 
   <section id="focus">
-    <h2 id="h-focus">Expectativas do mercado (Boletim Focus)</h2>
+    <h2>Expectativas do mercado (Boletim Focus)</h2>
     <p class="nota">Mediana das projeções de cerca de 100 instituições, para o ano corrente e o seguinte. Última coleta de cada semana.</p>
     <div class="controles">
       <label for="sel-focus" class="nota" style="margin:0">Indicador</label>
@@ -510,6 +458,69 @@
         <th>Última atualização</th><th>Próxima atualização</th></tr></thead>
       <tbody id="t-fontes"></tbody>
     </table></div>
+  </section>
+
+  <section class="so-desempenho primeira" id="des-dolar"></section>
+  <section class="so-desempenho" id="des-bolsa"></section>
+  <section class="so-desempenho" id="des-juros"></section>
+
+  <section class="so-desempenho" id="des-atividade">
+    <h2>PIB e atividade: o momento atual e o de governos que enfrentaram recessão</h2>
+    <p class="nota">
+      Quanto cada indicador estava acima ou abaixo do nível do segundo turno da eleição. Linha subindo é economia
+      crescendo; descendo, encolhendo. A área cinza é a recessão daquele governo, segundo o CODACE.
+    </p>
+    <div class="controles">
+      <label for="sel-ativ" class="nota" style="margin:0">Indicador</label>
+      <select id="sel-ativ" style="min-width:0"></select>
+      <label for="sel-ativ-gov" class="nota" style="margin:0">Comparar 2026 com</label>
+      <select id="sel-ativ-gov" style="min-width:0"></select>
+    </div>
+    <p class="manchete" id="ativ-leitura"></p>
+    <div id="g-ativ-gov" class="grafico" style="height:440px" role="img" aria-label="Indicador escolhido em relação ao nível do segundo turno, em 2026 e no governo escolhido"></div>
+    <h3 style="font-size:20px;margin:28px 0 4px">Os 11 indicadores no mesmo momento de cada governo</h3>
+    <div class="controles">
+      <label for="sel-ativ-quando" class="nota" style="margin:0">Crescimento em um ano</label>
+      <select id="sel-ativ-quando" style="min-width:0">
+        <option value="0">Até o mesmo momento de 2026</option>
+        <option value="12">Nos 12 meses seguintes</option>
+      </select>
+    </div>
+    <table class="governos" id="t-ativ-gov"></table>
+    <p class="nota" style="margin-top:12px;max-width:none">
+      Fonte: IBGE e Banco Central, índices com ajuste sazonal. Na tabela, a média de três meses contra a dos mesmos
+      meses do ano anterior; no PIB, o trimestre contra o mesmo trimestre do ano anterior. No gráfico, o PIB é comparado
+      com o 3º trimestre do ano da eleição, o último antes do segundo turno. “–” indica que a série não tem dados
+      daquela época. Ter um ponto de partida parecido não significa que o caminho será o mesmo.
+    </p>
+  </section>
+
+  <section class="so-desempenho" id="des-emprego">
+    <h2>Emprego com ajuste sazonal: o momento atual e o de governos que enfrentaram recessão</h2>
+    <p class="nota">
+      Vagas criadas ou perdidas em cada mês, sem o efeito das épocas do ano. As linhas são alinhadas pelo mês do
+      segundo turno da eleição: a do governo que enfrentou a recessão e a de 2026. A área cinza é a recessão daquele
+      governo, segundo o CODACE.
+    </p>
+    <div class="controles">
+      <label for="sel-gov" class="nota" style="margin:0">Comparar 2026 com</label>
+      <select id="sel-gov" style="min-width:0"></select>
+      <label for="sel-gov-medida" class="nota" style="margin:0">Medida</label>
+      <select id="sel-gov-medida" style="min-width:0">
+        <option value="vagas">Vagas</option>
+        <option value="pct">% do total de empregos</option>
+      </select>
+    </div>
+    <p class="manchete" id="gov-leitura"></p>
+    <div id="g-gov" class="grafico" style="height:440px" role="img" aria-label="Variação mensal do emprego formal com ajuste sazonal, em meses desde o segundo turno"></div>
+    <h3 style="font-size:20px;margin:28px 0 4px">Como estava a economia no mesmo momento de cada governo</h3>
+    <p class="nota">Cada linha usa o mês mais recente já divulgado em 2026 e o mês equivalente de cada governo. “–” indica que a série do indicador começa depois daquela data.</p>
+    <table class="governos" id="t-gov"></table>
+    <p class="nota" style="margin-top:12px;max-width:none">
+      Fonte: Ministério do Trabalho e Banco Central (série 28784, estoque de empregos formais com ajuste sazonal), IBGE.
+      O CAGED mudou de método em 2020, então a comparação com os governos anteriores é aproximada. O Banco Central refaz
+      o ajuste todo mês, e os números recentes mudam. Ter um ponto de partida parecido não significa que o caminho será o mesmo.
+    </p>
   </section>
 
   <section class="so-estatais primeira">
@@ -935,7 +946,7 @@ const TAXAS_PIB = {
   acumulado_4_tri: "Acumulado em 4 trimestres",
 };
 const trimestre = (iso) => { const d = paraData(iso); return `${Math.floor(d.getMonth() / 3) + 1}º tri/${d.getFullYear()}`; };
-const pctSinal = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), 1) + "%");
+const pctSinal = (v) => (v == null ? "–" : sinal(v, 1) + "%");
 const pibTotal = D.pib.filter((p) => p.componente_id === "pib");
 const ultimoTriPib = D.pib.length ? D.pib[D.pib.length - 1].periodo : null;
 
@@ -2192,8 +2203,207 @@ function renderTabelaEstatais() {
     }).join("") + "</tbody>";
 }
 
+// ---------- aba Desempenho: dólar, bolsa e juros futuros depois do segundo turno ----------
+// Quem venceu e o dia do segundo turno (sempre um domingo). A última é a eleição atual.
+const ELEICOES = [
+  { nome: "Lula", data: "2002-10-27" },
+  { nome: "Lula", data: "2006-10-29" },
+  { nome: "Dilma", data: "2010-10-31" },
+  { nome: "Dilma", data: "2014-10-26" },
+  { nome: "Bolsonaro", data: "2018-10-28" },
+  { nome: "Lula", data: "2022-10-30" },
+  { nome: "Lula", data: "2026-10-25" },
+];
+const eleicaoAtual = ELEICOES.at(-1);
+const anoAtual = eleicaoAtual.data.slice(0, 4);
+const rotuloEleicao = (e) => `${e.nome}, ${e.data.slice(0, 4)}`;
+const isoDia = (dt) => `${isoMes(dt).slice(0, 8)}${String(dt.getDate()).padStart(2, "0")}`;
+const textoSemanas = (n) => `${n} ${n === 1 ? "semana" : "semanas"}`;
+
+// Um bloco igual para cada ativo: gráfico, seletores e tabela. A variação é em %, menos nos juros,
+// que já são uma taxa e variam em pontos percentuais.
+const ATIVOS = [
+  { id: "dolar", serie: "dolar_venda", nome: "Dólar", artigo: "o dólar", fmt: (v) => `R$\u00a0${num(v, 2)}`,
+    explica: `Linha subindo é dólar mais caro. A comparação é só em percentual, porque R$&nbsp;1 de alta pesava muito
+      mais quando o dólar custava R$&nbsp;2.`, preco: "a cotação em reais",
+    fonte: "Banco Central, dólar PTAX de venda, última cotação de cada semana." },
+  { id: "bolsa", serie: "ibovespa", nome: "Bolsa", artigo: "a bolsa", fmt: (v) => `${num(v, 0)}\u00a0pontos`,
+    explica: `A medida é o <b>Ibovespa</b>, o índice das ações mais negociadas do país. Linha subindo é bolsa em alta. A
+      comparação é só em percentual, porque o índice tinha 10 mil pontos em 2002 e passa de 100 mil hoje.`,
+    preco: "os pontos do índice",
+    fonte: "B3, via Ipeadata, fechamento do Ibovespa no último pregão de cada semana. Não desconta a inflação." },
+  { id: "juros", serie: "juros_12m", nome: "Juros futuros", artigo: "os juros futuros", plural: true, emPontos: true,
+    fmt: (v) => `${num(v, 2)}%\u00a0ao\u00a0ano`,
+    explica: `É a taxa que o mercado cobra hoje para emprestar por <b>12 meses</b>, e mostra o que ele espera para a Selic.
+      Linha subindo é juro mais alto. A variação é em <b>pontos percentuais</b>: ir de 12% para 13% é subir 1 ponto.`,
+    preco: "a taxa", extra: leituraJuros,
+    fonte: `Banco Central (swap DI x pré de 360 dias) até setembro de 2019 e Anbima, via Ipeadata (LTN de 12 meses), depois;
+      as duas medem o mesmo prazo e quase coincidem em 2019. A taxa inclui um prêmio pelo risco, além da expectativa para a Selic.` },
+];
+const textoVar = (a, v) => (v == null ? "–" : a.emPontos ? `${sinal(v, 2)}\u00a0p.p.` : pctSinal(v));
+
+// O que a taxa de 12 meses diz sobre a Selic, ao lado do que os economistas do Focus esperam.
+function leituraJuros(atual) {
+  const selic = porSerie.selic_meta?.at(-1)?.valor;
+  if (selic == null) return "";
+  const d = atual.valor - selic, focus = D.focus.filter((f) => f.indicador === "Selic").at(-1);
+  const ano = focus && Math.max(...D.focus.filter((f) => f.indicador === "Selic" && f.data_coleta === focus.data_coleta).map((f) => f.ano_referencia));
+  const esperado = focus && D.focus.filter((f) => f.indicador === "Selic" && f.ano_referencia === ano).at(-1);
+  return `<p class="nota" style="max-width:none"><b>O que o mercado espera:</b> a Selic está em ${num(selic, 2)}% e o juro de 12 meses, em ` +
+    `${num(atual.valor, 2)}%. ` + (Math.abs(d) < 0.15 ? "As duas estão próximas, sinal de que o mercado espera a Selic perto de onde está."
+      : d < 0 ? "A taxa de 12 meses está abaixo, sinal de que o mercado espera queda da Selic." : "A taxa de 12 meses está acima, sinal de que o mercado espera alta da Selic ou cobra mais pelo risco.") +
+    (esperado ? ` Os economistas ouvidos no Focus esperam a Selic em ${num(esperado.mediana, 2)}% no fim de ${ano} (coleta de ${diaMesAno(esperado.data_coleta)}).` : "") + "</p>";
+}
+for (const a of ATIVOS) a.semanas = Object.fromEntries((D?.semanal || []).filter((s) => s.serie_id === a.serie).map((s) => [s.semana, s]));
+
+// Valor no fim da semana `n` depois da eleição; a semana 0 é a da votação (a base).
+function valorSemana(a, e, n) {
+  const d = paraData(e.data);
+  const s = a.semanas[isoDia(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6 + 7 * n))];
+  const base = n === 0 ? s : valorSemana(a, e, 0);
+  return s && base ? { ...s, pct: a.emPontos ? s.valor - base.valor : 100 * (s.valor / base.valor - 1) } : null;
+}
+const semanasAtuais = (a) => { let n = 0; while (valorSemana(a, eleicaoAtual, n + 1)) n++; return n; };
+const temDesempenho = () => ATIVOS.every((a) => semanasAtuais(a) > 0);
+const verboAtivo = (a, v) => `${v >= 0 ? (a.plural ? "subiram" : "subiu") : a.plural ? "caíram" : "caiu"} ` +
+  (a.emPontos ? `${num(Math.abs(v), 2)}\u00a0${Math.abs(v) < 2 ? "ponto" : "pontos"}` : `${num(Math.abs(v), 1)}%`);
+
+// Posição da eleição atual entre todas, com o mesmo número de semanas.
+function extremoAtivo(a, n, pct) {
+  const outras = ELEICOES.slice(0, -1).map((e) => valorSemana(a, e, n)?.pct).filter((v) => v != null);
+  const entre = `entre ${outras.length + 1} eleições`;
+  if (pct > Math.max(...outras)) return `, ${pct > 0 ? "a maior alta" : "a menor queda"} ${entre}`;
+  if (pct < Math.min(...outras)) return `, ${pct < 0 ? "a maior queda" : "a menor alta"} ${entre}`;
+  return "";
+}
+
+function prepararDesempenho() {
+  if (!temDesempenho()) { // sem dados de mercado, a aba fica só com a comparação entre governos
+    ATIVOS.forEach((a) => document.getElementById(`des-${a.id}`).remove());
+    document.getElementById("des-tiles").parentElement.remove();
+    document.getElementById("des-atividade").classList.add("primeira");
+    titulo("des-manchete", "O momento atual e o de outros governos");
+    return;
+  }
+  const agora = ATIVOS.map((a) => valorSemana(a, eleicaoAtual, semanasAtuais(a)));
+  titulo("des-manchete", `Desde o segundo turno de ${anoAtual}, ` +
+    ATIVOS.map((a, i) => `${a.artigo} ${verboAtivo(a, agora[i].pct)}`).join(", ").replace(/, (?=[^,]*(?:,\d+[^,]*)?$)/, " e ") + ".");
+  titulo("des-legenda", `Variação desde ${diaMesAno(valorSemana(ATIVOS[0], eleicaoAtual, 0).data)}, o último dia de mercado antes da ` +
+    `votação, comparada com a das eleições anteriores no mesmo número de semanas.`);
+  document.getElementById("des-tiles").innerHTML = ATIVOS.map((a, i) => {
+    const valor = a.fmt(agora[i].valor).replace(/\u00a0(pontos|ao\u00a0ano)$/, "");
+    return `<div class="tile"><div class="rotulo">${a.nome} agora</div><div class="valor">${valor}</div>` +
+      `<div class="sub">${textoVar(a, agora[i].pct)} desde a votação; antes, ${a.fmt(valorSemana(a, eleicaoAtual, 0).valor)}</div></div>`;
+  }).join("");
+  ATIVOS.forEach(prepararAtivo);
+}
+
+function prepararAtivo(a) {
+  const n = semanasAtuais(a), agora = valorSemana(a, eleicaoAtual, n), id = (x) => `${x}-${a.id}`;
+  document.getElementById(id("des")).innerHTML = `
+    <h2>${a.nome} ${verboAtivo(a, agora.pct)} em ${textoSemanas(n)}${extremoAtivo(a, n, agora.pct)}</h2>
+    <p class="nota">Quanto ${a.artigo} ${a.plural ? "variaram" : "variou"}, semana a semana, desde o último dia de mercado antes do segundo turno.
+      ${a.explica} <b>Passe o mouse no gráfico</b> (ou toque nele) para ver ${a.preco} no começo e em cada semana.</p>
+    <div class="controles">
+      <label for="${id("sel-eleicao")}" class="nota" style="margin:0">Comparar ${anoAtual} com</label>
+      <select id="${id("sel-eleicao")}" style="min-width:0">${ELEICOES.slice(0, -1).map((e, i) =>
+        `<option value="${i}"${e.data.startsWith("2014") ? " selected" : ""}>${rotuloEleicao(e)}</option>`).reverse().join("")}
+        <option value="todas">Todas as eleições</option></select>
+      <label for="${id("sel-janela")}" class="nota" style="margin:0">Período</label>
+      <select id="${id("sel-janela")}" style="min-width:0"><option value="0">Até a semana atual</option>
+        <option value="26" selected>6 meses</option><option value="52">1 ano</option></select>
+    </div>
+    ${a.extra ? a.extra(agora) : ""}
+    <p class="manchete" id="${id("leitura")}"></p>
+    <div id="${id("g")}" class="grafico" style="height:460px" role="img" aria-label="${a.nome}: variação percentual por semana desde o segundo turno, em ${anoAtual} e na eleição escolhida"></div>
+    <h3 style="font-size:20px;margin:28px 0 8px">${a.nome} depois de cada eleição</h3>
+    <table class="governos">${tabelaAtivo(a, n)}</table>
+    <p class="nota" style="margin-top:12px;max-width:none">Fonte: ${a.fonte} O mercado também reage a fatores de fora da eleição,
+      como os juros nos Estados Unidos e crises internacionais: a comparação mostra o que aconteceu, não a causa.</p>`;
+  for (const x of ["sel-eleicao", "sel-janela"])
+    document.getElementById(id(x)).addEventListener("change", () => renderAtivo(a, tema()));
+}
+
+function renderAtivo(a, t) {
+  const campo = (x) => document.getElementById(`${x}-${a.id}`);
+  const escolha = campo("sel-eleicao").value, todas = escolha === "todas";
+  const n = semanasAtuais(a), janela = Number(campo("sel-janela").value) || n;
+  const outras = todas ? ELEICOES.slice(0, -1) : [ELEICOES[escolha]];
+  const pontos = (e) => Array.from({ length: janela + 1 }, (_, i) => [i, valorSemana(a, e, i)?.pct]).filter((p) => p[1] != null);
+  const agora = valorSemana(a, eleicaoAtual, n);
+  const frase = (e, s) => `<b>${textoVar(a, s.pct)}</b> (de ${a.fmt(valorSemana(a, e, 0).valor)} para ${a.fmt(s.valor)})`;
+  let leitura = `Em ${textoSemanas(n)}, ${a.artigo} ${a.plural ? "variaram" : "variou"} ${frase(eleicaoAtual, agora)}. `;
+  if (todas) {
+    const altas = outras.filter((e) => valorSemana(a, e, n)?.pct > 0).length;
+    leitura += `Com o mesmo tempo, ${a.plural ? "tinham" : "tinha"} subido em <b>${altas} das ${outras.length}</b> eleições anteriores.`;
+  } else {
+    const e = outras[0], fim = valorSemana(a, e, janela);
+    leitura += `Com o mesmo tempo, em ${e.data.slice(0, 4)} (${e.nome}): ${frase(e, valorSemana(a, e, n))}` +
+      (janela > n && fim ? `; depois de ${janela === 52 ? "1 ano" : "6 meses"}, ${frase(e, fim)}.` : ".");
+  }
+  campo("leitura").innerHTML = leitura;
+
+  const opt = base(t);
+  delete opt.dataZoom;
+  opt.grid = { left: 8, right: todas ? 156 : 84, top: 40, bottom: 48, containLabel: true };
+  opt.legend = { show: !todas, top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: { color: t.texto } };
+  opt.xAxis = { ...opt.xAxis, type: "value", min: 0, max: janela, interval: janela <= 13 ? 1 : janela <= 26 ? 2 : 4,
+    name: "Semanas depois do segundo turno", nameLocation: "middle", nameGap: 30, nameTextStyle: { color: t.texto2 },
+    axisLine: { onZero: false, lineStyle: { color: t.borda } },
+    axisLabel: { color: t.texto2, hideOverlap: true, formatter: (v) => (v === 0 ? "2º turno" : `+${v}`) } };
+  opt.yAxis = { ...opt.yAxis, scale: false, axisLabel: { color: t.texto2, formatter: (v) => (a.emPontos ? num(v, Number.isInteger(v) ? 0 : 1) + " p.p." : num(v, 0) + "%").replace("-", "−") } };
+  opt.tooltip.formatter = (ps) => {
+    const i = ps[0].value[0];
+    return `<b>${i === 0 ? "Antes do segundo turno" : `${textoSemanas(i)} depois do segundo turno`}</b>` +
+      [...ps].sort((x, y) => y.value[1] - x.value[1]).map((p) => {
+        const e = ELEICOES.find((x) => rotuloEleicao(x) === p.seriesName), ini = valorSemana(a, e, 0), s = valorSemana(a, e, i);
+        const detalhe = i === 0 ? `${a.fmt(ini.valor)} em ${diaMesAno(ini.data)}`
+          : `começou em ${a.fmt(ini.valor)} (${diaMesAno(ini.data)})<br>${e === eleicaoAtual && i === n ? "agora" : "nesta semana"}: ${a.fmt(s.valor)} (${diaMesAno(s.data)})`;
+        return `<div style="margin-top:6px">${p.marker}${p.seriesName}: <b>${textoVar(a, p.value[1])}</b>` +
+          (todas && i ? ` · ${a.fmt(ini.valor)} → ${a.fmt(s.valor)}` : `<br><span style="color:${t.texto2};font-size:12px">${detalhe}</span>`) + "</div>";
+      }).join("");
+  };
+  const series = outras.map((e) => {
+    const pts = pontos(e), fim = textoVar(a, pts.at(-1)[1]);
+    const s = linha(rotuloEleicao(e), pts, todas ? t.texto2 : t.s1, t, todas ? `${rotuloEleicao(e)}  ${fim}` : fim);
+    if (todas) { s.lineStyle.width = 1.3; s.lineStyle.opacity = 0.75; s.endLabel.color = t.texto2; s.endLabel.fontSize = 11; }
+    return s;
+  });
+  const atual = linha(rotuloEleicao(eleicaoAtual), pontos(eleicaoAtual), t.s2, t);
+  atual.lineStyle.width = 3.5;
+  atual.z = 5;
+  // Quando as linhas acabam na mesma semana, os rótulos vão para o fim delas, onde se afastam sozinhos.
+  const juntas = n >= janela;
+  atual.endLabel = juntas ? { ...atual.endLabel, formatter: textoVar(a, agora.pct), fontWeight: 700, fontSize: 14, distance: 10 } : { show: false };
+  atual.markPoint = { silent: true, symbol: "circle", symbolSize: 11, itemStyle: { color: t.s2, borderColor: t.superficie, borderWidth: 2 },
+    label: { show: !juntas, position: "top", distance: 8, color: t.texto, fontSize: 14,
+      fontWeight: 700, textBorderColor: t.superficie, textBorderWidth: 4, formatter: textoVar(a, agora.pct) },
+    data: [{ coord: [n, agora.pct] }] };
+  atual.markLine = { silent: true, symbol: "none", label: { show: false },
+    data: [{ yAxis: 0, lineStyle: { color: t.texto2, type: "solid", width: 1 } }] };
+  opt.series = [...series, atual];
+  grafico(`g-${a.id}`).setOption(opt, true);
+}
+
+function tabelaAtivo(a, n) {
+  const celula = (e, i, cls) => {
+    const s = valorSemana(a, e, i);
+    return s ? `<td class="num nowrap${cls}">${textoVar(a, s.pct)}<br><span style="color:var(--text-secondary);font-size:13px;font-weight:400">${a.fmt(s.valor)}</span></td>`
+      : `<td class="num nowrap${cls}">a ver</td>`;
+  };
+  const marcos = [...new Set([n, 26, 52])];
+  const nomeMarco = (i) => (i === n ? `Em ${textoSemanas(n)}` : i === 26 ? "Em 6 meses" : "Em 1 ano");
+  return `<thead><tr><th>Quem venceu</th><th>Segundo turno</th><th class="num">Antes da votação</th>${marcos.map((i) => `<th class="num">${nomeMarco(i)}</th>`).join("")}</tr></thead><tbody>` +
+    [...ELEICOES].reverse().map((e) => {
+      const cls = e === eleicaoAtual ? " atual" : "";
+      return `<tr><td class="${cls}">${e.nome}${cls && " (atual)"}</td><td class="nowrap${cls}">${diaMesAno(e.data)}</td>` +
+        `<td class="num nowrap${cls}">${a.fmt(valorSemana(a, e, 0).valor)}</td>${marcos.map((i) => celula(e, i, cls)).join("")}</tr>`;
+    }).join("") + "</tbody>";
+}
+
 // ---------- montagem ----------
-const abaAberta = () => (estatais && location.hash === "#estatais" ? "estatais" : "indicadores");
+const abaAberta = () => (estatais && location.hash === "#estatais" ? "estatais"
+  : location.hash === "#desempenho" ? "desempenho" : "indicadores");
 
 function abrirAba() {
   const aba = abaAberta(), mudou = document.body.dataset.aba !== aba;
@@ -2212,8 +2422,13 @@ function abrirAba() {
 function renderGraficos() {
   const t = tema();
   if (abaAberta() === "estatais") { renderEstataisAnos(t); renderEstataisGoverno(t); return; }
+  if (abaAberta() === "desempenho") {
+    if (temDesempenho()) ATIVOS.forEach((a) => renderAtivo(a, t));
+    renderAtividadeGov(t); renderGovernos(t);
+    return;
+  }
   renderRisco(t); renderPibComponentes(t); renderPibHistorico(t); renderInflacao(t); renderInflacaoPesou(t);
-  renderCagedFluxos(t); renderCagedSaldo(t); renderGovernos(t); renderAtividadeGov(t);
+  renderCagedFluxos(t); renderCagedSaldo(t);
   renderEndividamento(t);
   renderComprometimento(t); renderSerie(t); renderFocus(t);
 }
@@ -2222,7 +2437,7 @@ if (!D || typeof echarts === "undefined") {
   document.querySelector("header").insertAdjacentHTML("afterbegin",
     '<p class="erro">Não foi possível carregar os dados ou a biblioteca de gráficos (precisa de internet para o ECharts).</p>');
 } else {
-  renderManchetes(); renderTopo(); renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); prepararGovernos(); prepararAtividadeGov(); renderDividaNumeros(); renderSituacao(); renderFontes(); preencherSelecao(); prepararEstatais(); abrirAba();
+  renderManchetes(); renderTopo(); renderTiles(); renderPibTaxas(); renderAtividade(); prepararInflacao(); renderCagedNumeros(); prepararGovernos(); prepararAtividadeGov(); renderDividaNumeros(); renderSituacao(); renderFontes(); preencherSelecao(); prepararEstatais(); prepararDesempenho(); abrirAba();
   window.addEventListener("hashchange", abrirAba);
   document.getElementById("rodape").textContent =
     `Gerado em ${new Date(D.gerado_em).toLocaleString("pt-BR")}.`;

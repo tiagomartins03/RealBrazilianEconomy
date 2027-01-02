@@ -127,3 +127,16 @@ def test_serie_com_ajuste_sazonal_reestimado_e_buscada_inteira(tmp_path, monkeyp
     assert inicios["28784"] == settings.inicio_historico
     assert inicios["22109"] == settings.inicio_historico  # PIB com ajuste (o 22099 é sem)
     assert inicios["28763"] > date(2025, 1, 1)
+
+
+def test_ipeadata_descarta_o_que_vem_antes_do_inicio_do_historico(tmp_path, monkeypatch):
+    import pyarrow.parquet as pq
+
+    pontos = [("1993-04-27", 24.5), ("2026-12-30", 168104.0)]
+    registros = [{"VALDATA": f"{d}T00:00:00-03:00", "VALVALOR": v} for d, v in pontos]
+    monkeypatch.setattr(ingestao.ipeadata, "buscar", lambda sessao, codigo: registros)
+    monkeypatch.setattr(ingestao.caged, "ingerir", lambda *a: {})
+    agora = datetime(2027, 1, 1, 15, tzinfo=UTC)
+    ingestao.ingerir_ipeadata(Lake(str(tmp_path)), ingestao.carregar_settings(), {}, agora)
+    arquivo = next((tmp_path / "landing" / "ipeadata").glob("ibovespa__*.parquet"))
+    assert pq.read_table(arquivo).column("data_referencia").to_pylist() == [date(2026, 12, 30)]

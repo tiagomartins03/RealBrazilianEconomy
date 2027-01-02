@@ -186,7 +186,10 @@ def ingerir_ipeadata(
     do_caged = [s for s in series if s.serie_id in caged.SERIES]
     resumo.update(caged.ingerir(lake, sessao, do_caged, estado, agora))
     for serie in (s for s in series if s.serie_id not in caged.SERIES):
-        registros = ipeadata.buscar(sessao, serie.codigo_origem)
+        inicio = settings.inicio_historico.isoformat()  # o Ibovespa vem desde 1993
+        registros = [
+            r for r in ipeadata.buscar(sessao, serie.codigo_origem) if r["VALDATA"][:10] >= inicio
+        ]
         tabela = ipeadata.para_tabela(registros, serie.serie_id, serie.codigo_origem, agora)
         resumo[serie.serie_id] = tabela.num_rows
         if tabela.num_rows == 0:
