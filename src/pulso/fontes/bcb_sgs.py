@@ -54,9 +54,7 @@ def janelas(inicio: date, fim: date, anos: int = ANOS_POR_JANELA) -> Iterator[tu
         atual = limite + timedelta(days=1)
 
 
-def _consultar(
-    sessao: requests.Session, codigo: str, inicio: date, fim: date
-) -> requests.Response:
+def _consultar(sessao: requests.Session, codigo: str, inicio: date, fim: date) -> requests.Response:
     return sessao.get(
         URL.format(codigo=codigo),
         params={
@@ -68,9 +66,7 @@ def _consultar(
     )
 
 
-def buscar(
-    sessao: requests.Session, codigo: str, inicio: date, fim: date
-) -> list[dict[str, str]]:
+def buscar(sessao: requests.Session, codigo: str, inicio: date, fim: date) -> list[dict[str, str]]:
     registros: list[dict[str, str]] = []
     for janela_inicio, janela_fim in janelas(inicio, fim):
         resposta = _consultar(sessao, codigo, janela_inicio, janela_fim)

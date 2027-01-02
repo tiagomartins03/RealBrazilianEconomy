@@ -8,15 +8,15 @@ decisões com trade-offs relevantes estão registradas nos [ADRs](adr/).
 ```mermaid
 flowchart LR
     subgraph Fontes["APIs públicas"]
-        SGS[BCB SGS<br/>juros, câmbio, crédito,<br/>IBC-Br, dívidas, CAGED]
+        SGS[BCB SGS<br/>juros, câmbio, crédito, IBC-Br,<br/>dívidas, CAGED, estatais]
         FOCUS[BCB Focus<br/>expectativas]
         SIDRA[IBGE SIDRA<br/>PIB, PIM, PMC, PMS]
         IPCA[IBGE SIDRA 7060/7062<br/>IPCA e IPCA-15 por item]
-        IPEA[Ipeadata<br/>Novo CAGED]
+        IPEA[Ipeadata<br/>Novo CAGED, Ibovespa, juros futuros]
     end
     subgraph Orquestração
         CLI[pulso atualizar]
-        AF[Airflow 3<br/>DAG semanal]
+        AF[Airflow 3<br/>semanal e CAGED diário]
     end
     subgraph Lake["data/ (disco local)"]
         LAND[(landing<br/>Parquet append-only)]
@@ -52,6 +52,8 @@ src/pulso/
   lake.py           leitura e escrita no lake (pyarrow.fs)
   catalogo.py       lê o seed dim_serie.csv e diz quais séries cada fonte deve buscar
   ingestao.py       orquestra as fontes, as marcas d'água e a janela de revisão
+  caged.py          compara o CAGED do Ipeadata com o do MTE e fica com o mais novo
+  calendario.py     agenda de divulgação de cada fonte (última e próxima data)
   fontes/           um módulo por API: monta a URL, pagina e converte para tabela pyarrow
     bcb_sgs.py      Sistema Gerenciador de Séries do Banco Central (consultas em janelas de 10 anos)
     bcb_focus.py    Expectativas de Mercado (OData, paginado)
@@ -63,7 +65,7 @@ src/pulso/
   painel.py         consultas SQL nas tabelas gold → JSON embutido no template
   painel.html       template do painel (HTML + CSS + JavaScript + ECharts)
 dbt/                projeto dbt (models, seeds, macros, testes)
-airflow/dags/       DAG semanal
+airflow/dags/       DAGs pulso_semanal e caged_diario
 Dockerfile, compose.yaml   imagens e serviços Docker
 infra/terraform/    código de infraestrutura, não aplicado
 ```
@@ -105,6 +107,8 @@ em que o valor de fato mudou.
   e tem timeout de 60 segundos.
 - **Estado parcial:** o estado é gravado após cada fonte. Se o IBGE cair, o que veio do Banco
   Central não se perde.
+- **Ipeadata fora do ar:** o CAGED vem do MTE, e o Ibovespa e os juros ficam para a execução seguinte.
+  Só a primeira carga depende do Ipeadata, que tem o histórico do CAGED.
 - **Airflow:** cada tarefa tem mais 2 tentativas, com 10 minutos de intervalo.
 
 ## Transformação (dbt)
@@ -168,7 +172,7 @@ gold nesse ramo.
 
 | Seed | Conteúdo |
 |---|---|
-| `dim_serie` | o catálogo: 39 séries com fonte, código, frequência, unidade, pilar, polaridade, tipo e explicação para leigos |
+| `dim_serie` | o catálogo: 42 séries com fonte, código, frequência, unidade, pilar, polaridade, tipo e explicação para leigos |
 | `dim_atividade` | linhas e ordem da tabela de atividade |
 | `dim_pib_componente` | setores e componentes da demanda do PIB |
 | `codace_recessoes` | datas oficiais das recessões brasileiras desde 1995 |
@@ -220,11 +224,13 @@ IBGE revisou o PIB.
 resultado em JSON e o injeta no template `painel.html`, no lugar do marcador
 `/*__DADOS__*/null`. O resultado é um arquivo autossuficiente.
 
+- **Abas:** Indicadores, Desempenho e Estatais ficam no mesmo arquivo e abrem pelo endereço
+  (`#desempenho`, `#estatais`). Só os gráficos da aba aberta são desenhados.
 - **Gráficos:** ECharts 5 com renderizador SVG e localidade `PT-BR` registrada.
 - **Tooltips próprios** nas tabelas, com explicações vindas do campo `explicacao` do `dim_serie`.
 - **Itens do IPCA compactados:** cerca de 900 categorias × 80 meses viram listas indexadas
   (`compactar_itens_inflacao`) para caberem no HTML sem pesar demais. O arquivo final tem uns
-  4 MB.
+  5 MB.
 - **Tema claro e escuro** por variáveis CSS, seguindo o sistema operacional.
 
 ## Orquestração
@@ -257,6 +263,12 @@ flowchart LR
 - **Airflow em modo `standalone`:** API/UI, scheduler, dag-processor e triggerer num contêiner,
   com `LocalExecutor` e Postgres. Usa uns 1,4 GB de RAM.
 
+### DAG `caged_diario`
+
+Roda nos dias úteis, 20h UTC (17h em Brasília). Compara o CAGED do Ipeadata com o do MTE, busca o
+Ibovespa e os juros futuros e, se houver dado novo, grava, roda o `dbt build` e refaz o painel. Sem novidade, para na comparação. Ela carrega
+no CI, mas ainda não foi executada no Airflow.
+
 ### Imagens Docker
 
 O `Dockerfile` tem dois alvos, construídos a partir do mesmo `uv.lock`:
@@ -276,6 +288,6 @@ O GitHub Actions (`.github/workflows/ci.yml`) roda em todo push e pull request:
 | Job | O que valida |
 |---|---|
 | `python-dbt` | lint (ruff), testes (pytest) e o **pipeline de ponta a ponta** contra as APIs reais desde 2018, publicando o painel como artefato |
-| `dag-airflow` | a DAG importa no Airflow 3 mais recente, sem catchup e com retentativas |
+| `dag-airflow` | as DAGs importam no Airflow 3 mais recente, sem catchup e com retentativas |
 | `docker` | o `compose.yaml` é válido e a imagem `pulso` constrói e roda |
 | `terraform` | `fmt` e `validate` de todos os módulos |

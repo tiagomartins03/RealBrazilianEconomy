@@ -15,9 +15,7 @@ URL = (
     "ExpectativasMercadoAnuais"
 )
 TAMANHO_PAGINA = 1000
-CAMPOS = (
-    "Indicador,Data,DataReferencia,Media,Mediana,DesvioPadrao,Minimo,Maximo,numeroRespondentes"
-)
+CAMPOS = "Indicador,Data,DataReferencia,Media,Mediana,DesvioPadrao,Minimo,Maximo,numeroRespondentes"
 
 # Contrato do landing. Espelhado em infra/terraform/modules/workload_baseline/catalogo.tf.
 SCHEMA = pa.schema(
@@ -69,9 +67,7 @@ def para_tabela(registros: list[dict], ingerido_em: datetime) -> pa.Table:
     def numero(valor):
         return None if valor is None else float(valor)
 
-    linhas = [
-        r for r in registros if str(r.get("DataReferencia", "")).isdigit()
-    ]
+    linhas = [r for r in registros if str(r.get("DataReferencia", "")).isdigit()]
     return pa.table(
         {
             "indicador": [r["Indicador"] for r in linhas],

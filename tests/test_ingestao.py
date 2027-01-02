@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
 
 import pyarrow as pa
+import requests
 
 from pulso import ingestao
 from pulso.catalogo import FONTES_SUPORTADAS, carregar_catalogo
@@ -127,3 +128,47 @@ def test_serie_com_ajuste_sazonal_reestimado_e_buscada_inteira(tmp_path, monkeyp
     assert inicios["28784"] == settings.inicio_historico
     assert inicios["22109"] == settings.inicio_historico  # PIB com ajuste (o 22099 é sem)
     assert inicios["28763"] > date(2025, 1, 1)
+
+
+def test_ipeadata_descarta_o_que_vem_antes_do_inicio_do_historico(tmp_path, monkeypatch):
+    import pyarrow.parquet as pq
+
+    pontos = [("1993-04-27", 24.5), ("2026-12-30", 168104.0)]
+    registros = [{"VALDATA": f"{d}T00:00:00-03:00", "VALVALOR": v} for d, v in pontos]
+    monkeypatch.setattr(ingestao.ipeadata, "buscar", lambda sessao, codigo: registros)
+    monkeypatch.setattr(ingestao.caged, "ingerir", lambda *a: {})
+    agora = datetime(2027, 1, 1, 15, tzinfo=UTC)
+    ingestao.ingerir_ipeadata(Lake(str(tmp_path)), ingestao.carregar_settings(), {}, agora)
+    arquivo = next((tmp_path / "landing" / "ipeadata").glob("ibovespa__*.parquet"))
+    assert pq.read_table(arquivo).column("data_referencia").to_pylist() == [date(2026, 12, 30)]
+
+
+def _ipeadata_falso(monkeypatch, buscar):
+    monkeypatch.setattr(ingestao.ipeadata, "buscar", buscar)
+    monkeypatch.setattr(ingestao.caged, "ingerir", lambda *a: {"caged_saldo": 3})
+
+
+def test_ipeadata_so_grava_series_de_mercado_com_cotacao_nova(tmp_path, monkeypatch):
+    dias = ["2026-10-01", "2026-12-29", "2026-12-30"]
+    _ipeadata_falso(
+        monkeypatch,
+        lambda *a: [{"VALDATA": f"{d}T00:00:00-03:00", "VALVALOR": 1.0} for d in dias],
+    )
+    lake, settings, estado = Lake(str(tmp_path)), ingestao.carregar_settings(), {}
+    agora = datetime(2027, 1, 1, 15, tzinfo=UTC)
+    assert ingestao.ingerir_ipeadata(lake, settings, estado, agora)["ibovespa"] == 3
+    # Sem cotação nova, a DAG caged_diario precisa ver zero para parar na comparação.
+    assert ingestao.ingerir_ipeadata(lake, settings, estado, agora)["ibovespa"] == 0
+    dias.append("2027-01-04")
+    assert ingestao.ingerir_ipeadata(lake, settings, estado, agora)["ibovespa"] == 3  # janela
+    assert estado["ipeadata:ibovespa"] == "2027-01-04"
+
+
+def test_ipeadata_fora_do_ar_nao_perde_o_caged_do_mte(tmp_path, monkeypatch):
+    def fora_do_ar(*a):
+        raise requests.ConnectTimeout("fora do ar")
+
+    _ipeadata_falso(monkeypatch, fora_do_ar)
+    agora = datetime(2027, 1, 1, 15, tzinfo=UTC)
+    resumo = ingestao.ingerir_ipeadata(Lake(str(tmp_path)), ingestao.carregar_settings(), {}, agora)
+    assert resumo == {"caged_saldo": 3}

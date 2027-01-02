@@ -5,6 +5,8 @@ em qualquer navegador, funciona sem servidor e pode ser enviado por e-mail. Ele 
 internet para carregar a biblioteca de gráficos (ECharts, via CDN). Respeita o tema claro ou
 escuro do sistema, e todos os números, datas e eixos estão em português.
 
+O painel tem três abas: **Indicadores** (seções 1 a 11), **Desempenho** e **Estatais**.
+
 Este guia percorre o painel de cima para baixo e explica, para cada seção, **o que ela mostra**,
 **como ler** e **de onde vêm os dados**.
 
@@ -24,7 +26,7 @@ recessões oficiais marcadas. Na sequência vêm quatro números:
 | IPCA esperado para o ano | idem | Boletim Focus |
 | Selic esperada no fim do ano | idem | Boletim Focus |
 
-O título de cada seção também muda com os dados, e o menu fixo leva direto a cada uma.
+O título de cada seção também muda com os dados, e o menu fixo da aba Indicadores leva direto a cada uma.
 
 ## 2. Risco de recessão
 
@@ -84,16 +86,6 @@ negativas aparecem em vermelho, e "—" indica dado ainda não divulgado.
 **Tooltip:** ao passar o mouse sobre uma linha, aparece uma explicação em linguagem simples do
 indicador, o último valor e a fonte.
 
-### PIB e atividade: comparação com governos que enfrentaram recessão
-
-Um gráfico só, com dois seletores: o indicador (PIB ou um dos 10 índices) e o governo comparado com o
-atual. Cada linha mostra quanto o indicador estava acima ou abaixo do nível do segundo turno da eleição.
-No PIB, a base é o 3º trimestre do ano da eleição, o último antes do segundo turno.
-
-A tabela resume os 11 indicadores em todos os governos: o crescimento em um ano até o mesmo momento, ou
-nos 12 meses seguintes. Usa a média de três meses contra a de um ano antes; no PIB, a taxa do IBGE.
-Governos anteriores ao começo da série aparecem como "sem dados".
-
 ## 5. Inflação: IPCA e IPCA-15
 
 ![Seção de inflação](img/painel-inflacao.png)
@@ -131,21 +123,8 @@ Empregos com carteira assinada, segundo o Ministério do Trabalho.
 - **Cartões:** saldo do mês, admissões, desligamentos, saldo em 12 meses e estoque de empregos.
 - **Gráficos:** admissões e desligamentos mês a mês, e o saldo, em vermelho quando negativo.
 
-Nessa primeira parte, os números **não têm ajuste sazonal**: dezembro, por exemplo, é sempre negativo. Por isso as
+Os números **não têm ajuste sazonal**: dezembro, por exemplo, é sempre negativo. Por isso as
 comparações são com o mesmo mês do ano anterior e com o acumulado em 12 meses.
-
-### Comparação com governos que enfrentaram recessão
-
-O gráfico mostra a variação mensal do emprego formal com ajuste sazonal (estoque de um mês menos o do
-mês anterior), contada em meses desde o segundo turno da eleição. A linha de 2026 é comparada com a de
-um governo por vez: Dilma (2014), Lula 1 (2002), Lula 2 (2006) ou Bolsonaro (2018). A área cinza é a
-recessão daquele governo, segundo o CODACE. Dá para ver em vagas ou em % do total de empregos.
-
-A tabela abaixo traz outros indicadores no mesmo ponto de cada governo, e a última linha diz o que
-aconteceu com o emprego nos 12 meses seguintes.
-
-O governo FHC fica de fora: foi eleito em 1998 no primeiro turno e a série começa em 2000. O CAGED
-mudou de método em 2020, então a comparação com os governos anteriores é aproximada.
 
 ## 7. Endividamento das famílias
 
@@ -191,10 +170,61 @@ Uma linha por indicador, da próxima divulgação mais perto para a mais distant
   fonte" avisa que o IBGE já divulgou um período que o painel ainda não tem.
 - **Última atualização:** o dia da última divulgação antes de o painel ser gerado.
 - **Próxima atualização:** a data da próxima divulgação. As datas são das agendas oficiais do IBGE
-  e do Banco Central. Dólar e Novo CAGED não têm agenda para consultar e aparecem como
-  estimativa, assim como as divulgações que o órgão ainda não agendou.
+  e do Banco Central. Dólar, Ibovespa, juros futuros e Novo CAGED não têm agenda para consultar e
+  aparecem como estimativa, assim como as divulgações que o órgão ainda não agendou.
 
 Se você abrir um painel antigo, as datas que já passaram aparecem com o aviso para atualizá-lo.
+
+## Aba Desempenho
+
+![Aba Desempenho](img/painel-desempenho.png)
+
+Mostra quanto o **dólar**, a **bolsa** (Ibovespa) e os **juros futuros** variaram, semana a semana, depois do
+segundo turno, e compara o PIB, a atividade e o emprego de hoje com os de governos que enfrentaram recessão.
+Abre direto em `index.html#desempenho`.
+
+### Dólar, bolsa e juros futuros
+
+- **Base:** a última cotação antes da votação, que é sempre num domingo (em geral, a de sexta-feira).
+- **Cada semana:** a última cotação de segunda a domingo. A semana atual usa a mais recente já divulgada.
+- **Percentual, não reais:** o dólar custava R$ 2,48 em 2014 e R$ 5,04 em 2026, e a mesma alta em reais
+  significaria coisas diferentes. O Ibovespa passou de 10 mil pontos em 2002 para mais de 200 mil em 2026. O
+  tooltip mostra a cotação (ou os pontos) no começo e na semana escolhida.
+- **Juros em pontos percentuais:** a taxa já é um percentual. Ir de 12% para 13% aparece como +1 p.p.
+- **Comparação:** 2026 contra uma eleição por vez ou contra todas, até a semana atual, em 6 meses ou em 1 ano.
+
+O dólar é o PTAX de venda do Banco Central; o Ibovespa é o fechamento da B3, via Ipeadata, sem descontar a
+inflação.
+
+Os juros futuros são a taxa prefixada de **12 meses**: quanto o mercado cobra hoje para emprestar por um ano. Ela
+indica o que se espera para a Selic, mas inclui um prêmio pelo risco e por isso não é uma previsão exata. Acima do
+gráfico, o painel compara essa taxa com a Selic atual e com a previsão do Focus.
+
+Os três também reagem a fatores de fora da eleição, como os juros nos Estados Unidos: a comparação mostra o que
+aconteceu, não a causa. Os vencedores e as datas estão em `ELEICOES`, no `painel.html`.
+
+### PIB e atividade: comparação com governos que enfrentaram recessão
+
+Um gráfico só, com dois seletores: o indicador (PIB ou um dos 10 índices) e o governo comparado com o
+atual. Cada linha mostra quanto o indicador estava acima ou abaixo do nível do segundo turno da eleição.
+No PIB, a base é o 3º trimestre do ano da eleição, o último antes do segundo turno.
+
+A tabela resume os 11 indicadores em todos os governos: o crescimento em um ano até o mesmo momento, ou
+nos 12 meses seguintes. Usa a média de três meses contra a de um ano antes; no PIB, a taxa do IBGE.
+Governos anteriores ao começo da série aparecem com "–".
+
+### Emprego: comparação com governos que enfrentaram recessão
+
+O gráfico mostra a variação mensal do emprego formal com ajuste sazonal (estoque de um mês menos o do
+mês anterior), contada em meses desde o segundo turno da eleição. A linha de 2026 é comparada com a de
+um governo por vez: Dilma (2014), Lula 1 (2002), Lula 2 (2006) ou Bolsonaro (2018). A área cinza é a
+recessão daquele governo, segundo o CODACE. Dá para ver em vagas ou em % do total de empregos.
+
+A tabela abaixo traz outros indicadores no mesmo ponto de cada governo, e a última linha diz o que
+aconteceu com o emprego nos 12 meses seguintes.
+
+O governo FHC fica de fora: foi eleito em 1998 no primeiro turno e a série começa em 2000. O CAGED
+mudou de método em 2020, então a comparação com os governos anteriores é aproximada.
 
 ## Aba Estatais
 

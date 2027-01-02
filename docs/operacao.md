@@ -67,7 +67,10 @@ docker compose --profile airflow up -d --build
 1. Abra http://localhost:8081. Não há login, e a porta só aceita conexões desta máquina.
 2. Ative a DAG `pulso_semanal` (botão de pausa). Se ativada fora do horário, ela roda uma vez,
    referente à última terça.
-3. Para rodar na hora, use o botão **Trigger**.
+3. Quando ela terminar, ative a `caged_diario`, que procura dados novos do CAGED, da bolsa e dos
+   juros futuros nos dias úteis, às 17h.
+   Não ative as duas ao mesmo tempo: a carga simultânea disputa o DuckDB.
+4. Para rodar na hora, use o botão **Trigger**.
 
 Para parar, use `docker compose --profile airflow down`. Os dados e o histórico de execuções
 ficam guardados. Para apagar também o histórico do Airflow, use `down -v`.
@@ -76,7 +79,7 @@ ficam guardados. Para apagar também o histórico do Airflow, use `down -v`.
 |---|---|
 | Porta da UI (padrão 8081) | `AIRFLOW_PORTA=...` num arquivo `.env` na raiz |
 | Usuário dos arquivos no Linux | `AIRFLOW_UID=$(id -u)` no `.env` |
-| Horário da DAG | `schedule` em `airflow/dags/pulso_semanal.py` (cron em UTC) |
+| Horário das DAGs | `schedule` em `airflow/dags/pulso_semanal.py` (cron em UTC) |
 
 O Airflow só agenda enquanto o contêiner estiver no ar. Com `restart: unless-stopped`, ele volta
 sozinho quando o Docker Desktop abre.

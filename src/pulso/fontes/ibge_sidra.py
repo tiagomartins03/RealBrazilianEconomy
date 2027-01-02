@@ -73,9 +73,7 @@ class Consulta:
 
 
 def consulta_pib(categorias: list[str]) -> Consulta:
-    return Consulta(
-        TABELA_PIB, tuple(VARIAVEIS_PIB), CLASSIFICACAO_SETORES, tuple(categorias), "T"
-    )
+    return Consulta(TABELA_PIB, tuple(VARIAVEIS_PIB), CLASSIFICACAO_SETORES, tuple(categorias), "T")
 
 
 def consultas_de_series(series: list[tuple[str, str]]) -> list[Consulta]:

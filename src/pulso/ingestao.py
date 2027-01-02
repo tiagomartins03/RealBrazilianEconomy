@@ -17,6 +17,7 @@ import unicodedata
 from datetime import UTC, date, datetime, timedelta
 
 import pyarrow as pa
+import requests
 
 from pulso import caged, calendario
 from pulso.catalogo import FONTES_SUPORTADAS, carregar_catalogo, categorias_pib, series_da_fonte
@@ -178,7 +179,6 @@ def ingerir_ipca(lake: Lake, settings: Settings, estado: dict, agora: datetime) 
 def ingerir_ipeadata(
     lake: Lake, settings: Settings, estado: dict, agora: datetime
 ) -> dict[str, int]:
-    # Sem marca d'água, como no SIDRA: séries curtas, revisadas (declarações fora do prazo).
     sessao = criar_sessao()
     resumo: dict[str, int] = {}
     series = series_da_fonte(carregar_catalogo(), "ipeadata")
@@ -186,7 +186,21 @@ def ingerir_ipeadata(
     do_caged = [s for s in series if s.serie_id in caged.SERIES]
     resumo.update(caged.ingerir(lake, sessao, do_caged, estado, agora))
     for serie in (s for s in series if s.serie_id not in caged.SERIES):
-        registros = ipeadata.buscar(sessao, serie.codigo_origem)
+        chave = f"ipeadata:{serie.serie_id}"
+        try:
+            registros = ipeadata.buscar(sessao, serie.codigo_origem)
+        except requests.RequestException as erro:
+            # O CAGED pode ter vindo do MTE: as séries de mercado ficam para a próxima execução.
+            log.warning("Ipeadata indisponível, séries de mercado não atualizadas: %s", erro)
+            break
+        # A API manda a série inteira (o Ibovespa, desde 1993): fica só a janela de revisão.
+        marca = estado.get(chave)
+        inicio = inicio_da_busca(marca, serie.frequencia, settings.inicio_historico).isoformat()
+        registros = [r for r in registros if r["VALDATA"][:10] >= inicio]
+        if marca and registros and max(r["VALDATA"][:10] for r in registros) <= marca:
+            log.info("%s: nada novo, segue em %s", serie.serie_id, marca)
+            resumo[serie.serie_id] = 0
+            continue
         tabela = ipeadata.para_tabela(registros, serie.serie_id, serie.codigo_origem, agora)
         resumo[serie.serie_id] = tabela.num_rows
         if tabela.num_rows == 0:
@@ -194,7 +208,7 @@ def ingerir_ipeadata(
             continue
         lake.gravar_parquet(tabela, f"landing/ipeadata/{serie.serie_id}__{_carimbo(agora)}.parquet")
         ultimo = max(tabela.column("data_referencia").to_pylist())
-        estado[f"ipeadata:{serie.serie_id}"] = ultimo.isoformat()  # só informativo
+        estado[chave] = ultimo.isoformat()
         log.info("%s: %d linhas até %s", serie.serie_id, tabela.num_rows, ultimo)
     return resumo
 
